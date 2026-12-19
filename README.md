@@ -110,6 +110,43 @@ Checked against the dataset:
 - Equal statements: `Fact (0 < 2π)`, `Fact (Nat.Prime 7)` and `finiteDimensional_of_finrank_eq_four`
   are each proved in four namespaces.
 
+## Tier 2: the laws, checked by Lean
+
+`tier2/tier2.py` takes the top families of the ranking, fills templates with their operations, and
+checks each law in a built checkout of the project. The templates cover categories, groupoids and
+dualities (`comp_assoc`, `id_comp`, `inv_comp`, `inv_comp_self`, …), `map` and `comap` along the
+acting morphisms (`map_id`, `map_comp`, `comap_comp`, the Galois connection), and products and
+biproducts (`fst_comp_lift`, `lift_comp`, `desc_comp_inl`, …).
+
+```
+python3 -I tier2/tier2.py generate --dataset DIR --probes report.json --out WORK --top 40
+python3 -I tier2/tier2.py run --project CHECKOUT --work WORK --jobs 1
+python3 -I tier2/tier2.py report --work WORK --probes report.json --md tier2.md
+```
+
+A law is written with named holes (`comp (comp ?h ?g) ?f = comp ?h (comp ?g ?f)`). The checker
+(`tier2/Checker.lean`, a `#law` command) elaborates it, closes it over whatever unification leaves
+unknown (variables, objects, the types they live in, instances), so no context has to be written
+by hand, and tries `exact?`, `rfl`, `simp` and `ext <;> simp` under a heartbeat budget. One family
+is checked per `lake env lean` process (up to 10 GB with 60 imports).
+
+On Tau Ceti `7a603b6`, the top 40 families gave 220 laws
+([`results/tier2-tauceti-7a603b6.md`](results/tier2-tauceti-7a603b6.md)):
+
+| Outcome | Laws |
+| --- | --- |
+| a lemma states it | 31 |
+| no lemma; `exact?` proves it from an extensionality lemma or by unfolding | 70 |
+| no lemma; `ext <;> simp` proves it | 14 |
+| not proved by these tactics | 49 |
+| does not apply (no order on the family, or a binder the generator got wrong) | 56 |
+
+So 84 laws that no lemma states are proved, in 26 of the 40 families. Of the 81 tier 0 gaps these
+templates test, 80 have a law that no lemma states. The 49 laws not proved include laws that are
+false as equalities: the groupoid laws of equivalences of categories and of homotopy equivalences,
+which hold up to isomorphism, and `dual ∘ φ = id` for isogenies, which is multiplication by the
+degree. Others are true and need more than these tactics, such as `dual_id` for isogenies.
+
 ## Runs
 
 | Dataset | Declarations | Time | Memory |

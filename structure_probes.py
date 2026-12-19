@@ -158,11 +158,12 @@ class Dataset:
         n = max(d["id"] for d in decls) + 1
         self.n = n
         self.name, self.kind, self.scope = [""] * n, [""] * n, [""] * n
-        self.package, self.meaning = [""] * n, [""] * n
+        self.package, self.meaning, self.module = [""] * n, [""] * n, [""] * n
         for d in decls:
             i = d["id"]
             self.name[i], self.kind[i], self.scope[i] = d["name"], d["kind"], d["scope"]
             self.package[i], self.meaning[i] = d.get("package", ""), d.get("hashes", {}).get("meaning", "")
+            self.module[i] = d.get("module", "")
         self.id = {nm: i for i, nm in enumerate(self.name) if nm}
         self._edges = {}
         facets = {f["name"]: f["file"] for f in self.meta.get("facets", [])}
@@ -404,8 +405,9 @@ def classify(rec):
                 roles.append(("codiagonal", {}))
             if ps and tgt in ps and conn == "×":
                 roles.append(("projection", {}))
-            if pt and src in pt and conn == "⊕":
-                roles.append(("injection", {}))
+            # an injection into a sum, or into a biproduct written `×` (additive families)
+            if pt and src in pt and pt != (src, src):
+                roles.append(("injection" + conn, {}))
             if ps and pt:
                 l1 = split_conn(ps[0], conn)
                 r2 = split_conn(pt[1], conn)
@@ -431,8 +433,9 @@ def classify(rec):
                 roles.append(("tensor" + conn, {}))
         if s1 == s2 == src and split_conn(tgt, "×") == (t1, t2):
             roles.append(("pairing", {}))
-        if t1 == t2 == tgt and split_conn(src, "⊕") == (s1, s2):
-            roles.append(("copairing", {}))
+        for conn in ("×", "⊕"):
+            if t1 == t2 == tgt and split_conn(src, conn) == (s1, s2):
+                roles.append(("copairing" + conn, {}))
     return roles
 
 
