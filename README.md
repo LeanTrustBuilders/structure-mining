@@ -47,6 +47,36 @@ checklist of an audit.
 | Galois connection, indexed poset | `l a ≤ b ↔ a ≤ u b`; functoriality, Frobenius, Beck–Chevalley | `map` and `comap` of sets, filters, submodules, σ-algebras |
 | site and sheaf, nucleus | restriction, covers, gluing; inflationary, idempotent, meet-preserving | stopping times with localizing sequences, "locally" |
 
+## API templates
+
+`templates/StructureTemplates/` holds one Lean file per structure, for writing a family's API by
+instantiating it rather than inventing it:
+
+| Template | Laws a family proves | Derived, with proofs |
+| --- | --- | --- |
+| `Category`: category, groupoid block, duality block | 7 | 42 theorems, 4 definitions (`Mono`, `Epi`, `IsIso`, the `Category` structure) |
+| `Action`: `map` and `comap` along morphisms, Galois connection block, Frobenius block | 6 | 28 theorems, `mapEquiv` |
+| `Products`: binary products, coproducts on the same objects | 9 | 33 theorems, 7 definitions (`prodMap`, `swap`, `diag`, the associator, …) |
+| `Sameness`: laws up to a sameness, on morphisms and on an action | 19 | 21 theorems, 12 definitions (the quotient category, functoriality on the classes) |
+
+Each file has three kinds of blocks:
+
+- **Signature**: the family's types and operations, as `axiom`s behind local notations (`Homₜ X Y`,
+  `g ⊚ f`, `𝟙ₜ X`, `f⁻¹ₜ`, `mapₜ f a`, `liftₜ f g`, `a ≋ₜ b`, …);
+- **Axioms**: the laws the family proves, as `axiom`s;
+- **Derived**: definitions and theorems whose proofs use only the axioms.
+
+To instantiate a template, copy it next to the family, point the notations at the family's
+operations (a notation also absorbs argument order: `g ⊚ f` can be `f.trans g`), replace each axiom
+by a theorem of the family with the same name and binders, and rename to the family's conventions.
+Every derived declaration then compiles unchanged.
+[`templates/Examples/EquivGroupoid.lean`](templates/Examples/EquivGroupoid.lean) does it for
+Mathlib's `Equiv`: five notation lines and five one-line axioms (`Equiv.trans_assoc`,
+`Equiv.trans_refl`, …), then the template's derived part, verbatim.
+
+The templates build against the Mathlib of Tau Ceti `7a603b6` (`lakefile.toml`); CI builds them and
+the example. The laws of tier 2 are the axioms of these templates.
+
 ## Use
 
 ```

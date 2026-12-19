@@ -1,0 +1,17 @@
+name = "structure-mining"
+defaultTargets = ["StructureTemplates", "Examples"]
+
+# The Mathlib of Tau Ceti at 7a603b6, whose dataset the probes and tier 2 were run on.
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "b19a33db3379b26e9dd8e640ee93c4f0548fca0a"
+
+[[lean_lib]]
+name = "StructureTemplates"
+srcDir = "templates"
+
+[[lean_lib]]
+name = "Examples"
+srcDir = "templates"
+globs = ["Examples.+"]
