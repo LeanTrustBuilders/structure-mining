@@ -127,8 +127,11 @@ python3 -I tier2/tier2.py report --work WORK --probes report.json --md tier2.md
 A law is written with named holes (`comp (comp ?h ?g) ?f = comp ?h (comp ?g ?f)`). The checker
 (`tier2/Checker.lean`, a `#law` command) elaborates it, closes it over whatever unification leaves
 unknown (variables, objects, the types they live in, instances), so no context has to be written
-by hand, and tries `exact?`, `rfl`, `simp` and `ext <;> simp` under a heartbeat budget. One family
-is checked per `lake env lean` process (up to 10 GB with 60 imports).
+by hand, and tries `exact?`, `rfl`, `simp` and `ext <;> simp` under a heartbeat budget. When none
+proves it, it unfolds the family's own operations, one at a time and then all together, and tries
+`simp`, `exact?` and `ext <;> simp` again: a lemma may exist only for what an operation is defined
+as (`dgCompZero f g := dgComp f g (zero_add 0)` has no unit lemma, `dgComp` has one). One family is
+checked per `lake env lean` process (up to 10 GB with 60 imports).
 
 On Tau Ceti `7a603b6`, the top 40 families gave 220 laws
 ([`results/tier2-tauceti-7a603b6.md`](results/tier2-tauceti-7a603b6.md)):
@@ -138,14 +141,21 @@ On Tau Ceti `7a603b6`, the top 40 families gave 220 laws
 | a lemma states it | 31 |
 | no lemma; `exact?` proves it from an extensionality lemma or by unfolding | 70 |
 | no lemma; `ext <;> simp` proves it | 14 |
-| not proved by these tactics | 49 |
+| no lemma; `simp` proves it once an operation is unfolded | 3 |
+| not proved by these tactics | 46 |
 | does not apply (no order on the family, or a binder the generator got wrong) | 56 |
 
-So 84 laws that no lemma states are proved, in 26 of the 40 families. Of the 81 tier 0 gaps these
-templates test, 80 have a law that no lemma states. The 49 laws not proved include laws that are
-false as equalities: the groupoid laws of equivalences of categories and of homotopy equivalences,
-which hold up to isomorphism, and `dual ∘ φ = id` for isogenies, which is multiplication by the
-degree. Others are true and need more than these tactics, such as `dual_id` for isogenies.
+So 87 laws that no lemma states are proved, in 28 of the 40 families; among them `dual_id` for
+isogenies and the unit laws of `dgCompZero`. Of the 81 tier 0 gaps these templates test, 80 have a
+law that no lemma states.
+
+Most of the 46 laws not proved are false as equalities and hold up to isomorphism: the groupoid
+laws of equivalences of categories (`GradedExactEquiv`, `ExactEquiv`) and of homotopy equivalences,
+composition of cospans (by pushouts), and `comap id = X` for group extensions whose `comap` builds a
+new twisted product. `dual ∘ φ = id` for isogenies is false (it is multiplication by the degree).
+At least one is true and beyond the tactics: associativity of `dgCompZero`, whose proof needs the
+degree equations of `dgComp_assoc`. For these families the template to match is a bicategory, or a
+category up to isomorphism, not a category.
 
 ## Runs
 

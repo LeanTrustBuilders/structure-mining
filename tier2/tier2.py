@@ -224,6 +224,10 @@ def generate(args):
         recs = {n: r for n, r in ((n, sp.statement_from_signature(r))
                                   for n, r in ds.facet("signature", keep=keep).items()) if r}
     checker = (HERE / "Checker.lean").read_text()
+    only = None
+    if args.only:
+        prev = json.loads(Path(args.only).read_text())
+        only = {(l["family"], l["law"]) for r in prev for l in r["laws"] if l.get("status") in args.status.split(",")}
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     plan = []
@@ -251,8 +255,11 @@ def generate(args):
                 laws.append((template, law, build(F), pair))
             except (KeyError, IndexError, TypeError):
                 continue
+        if only is not None:
+            laws = [x for x in laws if (key, x[1]) in only]
         if not laws:
             continue
+        own_ops = sorted({op.name for op in ops.values() if op.name in ds.id and ds.scope[ds.id[op.name]] == "project"})
         # imports: the modules of the operations and of the theorems about them, most relevant first
         used = [ds.id[op.name] for op in ops.values() if op.name in ds.id]
         used += [ds.id[a[k].name] for a in acting.values() if a["kind"] == "hom" for k in ("comp", "id")
@@ -267,7 +274,7 @@ def generate(args):
         slug = re.sub(r"[^\w]", "_", key)
         for variant, imports in (("full", [m for m, _ in mods.most_common(args.max_imports) if m]), ("min", own)):
             text = "".join(f"import {m}\n" for m in imports) + "\n" + checker + "\n"
-            text += "".join(f'#law "{key}" "{law}" : {stmt}\n' for _, law, stmt, _ in laws)
+            text += "".join(f'#law "{key}" "{law}" [{", ".join(own_ops)}] : {stmt}\n' for _, law, stmt, _ in laws)
             (out / f"{slug}.{variant}.lean").write_text(text)
         plan.append({"family": key, "slug": slug, "roles": sorted(ops), "acting": sorted(acting),
                      "laws": [{"template": t, "law": l, "pair": p, "stmt": s} for t, l, s, p in laws]})
@@ -309,9 +316,23 @@ def run(args):
     (work / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=1))
 
 
+def merge(args):
+    base, upd = Path(args.base), Path(args.update)
+    results = json.loads((base / "results.json").read_text())
+    new = {(r["slug"], l["law"]): l for r in json.loads((upd / "results.json").read_text()) for l in r["laws"]}
+    changed = 0
+    for r in results:
+        for k, l in enumerate(r["laws"]):
+            if (r["slug"], l["law"]) in new:
+                r["laws"][k] = new[(r["slug"], l["law"])]
+                changed += 1
+    (base / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=1))
+    print(f"{changed} laws updated in {base / 'results.json'}")
+
+
 # --- report ----------------------------------------------------------------------------------------
 
-MISSING = {"derived", "rfl", "simp", "ext_simp", "open"}
+MISSING = {"derived", "rfl", "simp", "ext_simp", "unfold_simp", "unfold_exact", "unfold_ext_simp", "open"}
 
 
 def outcome(law):
@@ -360,6 +381,9 @@ def report(args):
                "derived": "no lemma states it; `exact?` proves it from an extensionality lemma or by unfolding",
                "rfl": "no lemma states it; `rfl` proves it", "simp": "no lemma states it; `simp` proves it",
                "ext_simp": "no lemma states it; `ext <;> simp` proves it",
+               "unfold_simp": "no lemma states it; `simp` proves it once the family's operations are unfolded",
+               "unfold_exact": "no lemma states it; `exact?` proves it once the family's operations are unfolded",
+               "unfold_ext_simp": "no lemma states it; `ext <;> simp` proves it once the operations are unfolded",
                "open": "none of the tactics proves it: harder, or false (laws up to isomorphism)",
                "elab_error": "the statement does not elaborate: the law does not apply (no order, wrong binder)"}
     L = ["# Tier 2 on the top families", "",
@@ -393,17 +417,22 @@ def main():
     g.add_argument("--out", required=True)
     g.add_argument("--top", type=int, default=40)
     g.add_argument("--max-imports", type=int, default=60)
+    g.add_argument("--only", help="the results.json of an earlier run: keep only its laws whose outcome is in --status")
+    g.add_argument("--status", default="open")
     r = sub.add_parser("run")
     r.add_argument("--project", required=True)
     r.add_argument("--work", required=True)
     r.add_argument("--jobs", type=int, default=2)
     r.add_argument("--timeout", type=int, default=1800)
+    m = sub.add_parser("merge", help="replace outcomes in --base's results.json with those of --update")
+    m.add_argument("--base", required=True)
+    m.add_argument("--update", required=True)
     rp = sub.add_parser("report")
     rp.add_argument("--work", required=True)
     rp.add_argument("--probes", required=True)
     rp.add_argument("--md", required=True)
     args = p.parse_args()
-    {"generate": generate, "run": run, "report": report}[args.cmd](args)
+    {"generate": generate, "run": run, "merge": merge, "report": report}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -6,9 +6,10 @@
 | --- | --- | --- |
 | derived | 70 | no lemma states it; `exact?` proves it from an extensionality lemma or by unfolding |
 | elab_error | 56 | the statement does not elaborate: the law does not apply (no order, wrong binder) |
-| open | 49 | none of the tactics proves it: harder, or false (laws up to isomorphism) |
+| open | 46 | none of the tactics proves it: harder, or false (laws up to isomorphism) |
 | present | 31 | a lemma states it (`exact?` finds it) |
 | ext_simp | 14 | no lemma states it; `ext <;> simp` proves it |
+| unfold_simp | 3 | no lemma states it; `simp` proves it once the family's operations are unfolded |
 
 Tier 0 gaps: 80 confirmed, 1 refuted, 30 not tested (no law of these templates applies); precision 99%.
 
@@ -36,7 +37,7 @@ Tier 0 gaps: 80 confirmed, 1 refuted, 30 not tested (no law of these templates a
 | TauCeti.CrossedSystem | comap–act.comp | confirmed | derived |
 | TauCeti.CrossedSystem | comap–act.id | confirmed | derived |
 | TauCeti.CrossedSystem | map–comap | untested |  |
-| TauCeti.DGHom | comp–id | confirmed | open, open |
+| TauCeti.DGHom | comp–id | confirmed | unfold_simp, unfold_simp |
 | TauCeti.DGRightModuleCat | comap–act.comp | untested |  |
 | TauCeti.DGTwistedObject | map–act.comp | confirmed | derived |
 | TauCeti.DGTwistedObject | map–act.id | confirmed | derived |
@@ -76,7 +77,7 @@ Tier 0 gaps: 80 confirmed, 1 refuted, 30 not tested (no law of these templates a
 | TauCeti.Huber.PairOfDefinition | comap–act.comp | confirmed | derived |
 | TauCeti.Huber.PairOfDefinition | comap–act.id | confirmed | derived |
 | TauCeti.Huber.PairOfDefinition | map–comap | untested |  |
-| TauCeti.Isogeny | inverse–id | confirmed | open |
+| TauCeti.Isogeny | inverse–id | confirmed | unfold_simp |
 | TauCeti.KnotCobordism | inverse–comp | confirmed | open |
 | TauCeti.KnotCobordism | map–act.comp | untested |  |
 | TauCeti.KnotCobordism | map–act.id | confirmed | open |
@@ -179,8 +180,8 @@ Tier 0 gaps: 80 confirmed, 1 refuted, 30 not tested (no law of these templates a
 | TauCeti.CrossedSystem | map_comap_le | elab_error |  |
 | TauCeti.CrossedSystem | le_comap_map | elab_error |  |
 | TauCeti.DGHom | comp_assoc | open |  |
-| TauCeti.DGHom | id_comp | open |  |
-| TauCeti.DGHom | comp_id | open |  |
+| TauCeti.DGHom | id_comp | unfold_simp |  |
+| TauCeti.DGHom | comp_id | unfold_simp |  |
 | TauCeti.DGRightModuleCat | gc | elab_error |  |
 | TauCeti.DGRightModuleCat | map_comap_le | elab_error |  |
 | TauCeti.DGRightModuleCat | le_comap_map | elab_error |  |
@@ -266,7 +267,7 @@ Tier 0 gaps: 80 confirmed, 1 refuted, 30 not tested (no law of these templates a
 | TauCeti.Isogeny | comp_id | present | TauCeti.Isogeny.comp_id |
 | TauCeti.Isogeny | inv_inv | present | TauCeti.Isogeny.dual_dual |
 | TauCeti.Isogeny | inv_comp | present | TauCeti.Isogeny.dual_comp_dual |
-| TauCeti.Isogeny | inv_id | open |  |
+| TauCeti.Isogeny | inv_id | unfold_simp |  |
 | TauCeti.Isogeny | inv_comp_self | open |  |
 | TauCeti.Isogeny | comp_inv_self | open |  |
 | TauCeti.KnotCobordism | comp_assoc | open |  |

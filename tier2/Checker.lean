@@ -10,6 +10,9 @@ budget, and prints one line `LAW {json}` with the outcome:
 
 * `present`, with `via` the head constant of the proof `exact?` found;
 * `rfl`, `simp`, `ext_simp`: missing as a lemma, and proved by that tactic;
+* `unfold_simp`, `unfold_exact` (with `via`), `unfold_ext_simp`: missing as a lemma, and proved by
+  that tactic once some of the family's operations, listed in the command, are unfolded (one at a
+  time, then all together; `unfolded` says which);
 * `open`: none of them proves it (missing and harder, or false);
 * `elab_error`: the statement does not elaborate (the law does not apply as written).
 -/
@@ -38,13 +41,13 @@ def budgeted {α : Type} (hb : Nat) (x : TermElabM (Option α)) : TermElabM (Opt
 
 /-- Runs `tac` on a fresh goal `stmt` within `hb` heartbeats (in `maxHeartbeats` units), and returns
 the proof when it closes the goal without `sorry`. Nothing it does is kept. -/
-def tryTactic (stmt : Expr) (tac : TSyntax `tactic) (hb : Nat) : TermElabM (Option Expr) := do
+def tryTactics (stmt : Expr) (tacs : Array (TSyntax `tactic)) (hb : Nat) : TermElabM (Option Expr) := do
   let s ← saveState
   let r ← try
       budgeted hb <|
         withoutErrToSorry do
           let g ← mkFreshExprMVar stmt
-          let rest ← Tactic.run g.mvarId! (Tactic.evalTactic tac)
+          let rest ← Tactic.run g.mvarId! (tacs.forM Tactic.evalTactic)
           if !rest.isEmpty then return none
           let p ← instantiateMVars g
           if p.hasSorry || p.hasExprMVar then return none
@@ -52,6 +55,19 @@ def tryTactic (stmt : Expr) (tac : TSyntax `tactic) (hb : Nat) : TermElabM (Opti
     catch _ => pure none
   s.restore (restoreInfo := true)
   return r
+
+/-- `tryTactics` with one tactic. -/
+def tryTactic (stmt : Expr) (tac : TSyntax `tactic) (hb : Nat) : TermElabM (Option Expr) :=
+  tryTactics stmt #[tac] hb
+
+/-- The first unfolding among `variants` (lists of definitions) after which `tac` proves `stmt`. -/
+def tryUnfolded (stmt : Expr) (variants : Array (Array Ident)) (tac : TSyntax `tactic) (hb : Nat) :
+    TermElabM (Option (Array Ident × Expr)) := do
+  for vs in variants do
+    let us ← vs.mapM fun i => `(tactic| try unfold $i:ident)
+    if let some p ← tryTactics stmt (#[← `(tactic| intros)] ++ us ++ #[tac]) hb then
+      return some (vs, p)
+  return none
 
 /-- The statement, closed over what elaboration left unknown. -/
 def elabStatement (t : Term) : TermElabM Expr := do
@@ -62,10 +78,12 @@ def elabStatement (t : Term) : TermElabM Expr := do
   let r ← abstractMVars e
   lambdaBoundedTelescope r.expr r.numMVars fun xs b => mkForallFVars xs b
 
-syntax (name := law) "#law " str str " : " term : command
+/-- `#law "family" "name" [op, …] : statement`; the operations are the family's own, unfolded when
+nothing proves the law as stated (a lemma may exist only for what an operation is defined as). -/
+syntax (name := law) "#law " str str "[" ident,* "]" " : " term : command
 
 @[command_elab law] def elabLaw : CommandElab
-  | `(#law $fam:str $n:str : $t:term) => liftTermElabM do
+  | `(#law $fam:str $n:str [$ops,*] : $t:term) => liftTermElabM do
     let out (fields : List (String × Json)) : TermElabM Unit :=
       IO.println ("LAW " ++ (Json.mkObj
         ([("family", Json.str fam.getString), ("law", Json.str n.getString)] ++ fields)).compress)
@@ -87,7 +105,19 @@ syntax (name := law) "#law " str str " : " term : command
       else if (← tryTactic stmt (← `(tactic| (intros; ext <;> simp))) 200000).isSome then
         out [("status", "ext_simp"), ("stmt", pp)]
       else
-        out [("status", "open"), ("stmt", pp)]
+        -- the family's operations unfolded, one at a time then all together, and the tactics again
+        let one := ops.getElems.map fun i => #[i]
+        let variants := if one.size > 1 then one.push ops.getElems else one
+        let names (vs : Array Ident) := Json.arr (vs.map fun i => Json.str i.getId.toString)
+        if let some (vs, _) ← tryUnfolded stmt variants (← `(tactic| simp)) 200000 then
+          out [("status", "unfold_simp"), ("unfolded", names vs), ("stmt", pp)]
+        else if let some (vs, p) ← tryUnfolded stmt variants (← `(tactic| exact?)) 400000 then
+          let via := (← headConst? p).map toString |>.getD ""
+          out [("status", "unfold_exact"), ("unfolded", names vs), ("via", Json.str via), ("stmt", pp)]
+        else if let some (vs, _) ← tryUnfolded stmt variants (← `(tactic| (ext <;> simp))) 200000 then
+          out [("status", "unfold_ext_simp"), ("unfolded", names vs), ("stmt", pp)]
+        else
+          out [("status", "open"), ("stmt", pp)]
   | _ => throwUnsupportedSyntax
 
 end StructureMining
