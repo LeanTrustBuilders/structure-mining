@@ -1,14 +1,17 @@
-import Mathlib.CategoryTheory.Category.Basic
+import Mathlib.CategoryTheory.Groupoid
 import Mathlib.Logic.Equiv.Defs
 
 /-!
 # Example: the category template instantiated for `Equiv`
 
 Generated from `StructureTemplates/Category.lean`: the signature points at `Equiv`, the axioms are
-Mathlib's lemmas, the duality block is dropped, and every other line is the template's, unchanged.
+Mathlib's lemmas, the duality and preadditive blocks are dropped, and every other line is the
+template's, unchanged.
 -/
 
 namespace StructureTemplateExample.Equiv
+
+open CategoryTheory
 
 /-! ## Signature -/
 
@@ -49,12 +52,12 @@ theorem ite_comp {P : Prop} [Decidable P] (f g : Homₜ Y Z) (h : Homₜ X Y) :
 /-- A morphism that every morphism absorbs on the right is the identity. -/
 theorem id_of_comp_left_id (e : Homₜ X X) (w : ∀ {Y : Objₜ} (g : Homₜ X Y), g ⊚ e = g) :
     e = 𝟙ₜ X := by
-  rw [← id_comp e, w]
+  rw [← id_comp (f := e), w]
 
 /-- A morphism that every morphism absorbs on the left is the identity. -/
 theorem id_of_comp_right_id (e : Homₜ X X) (w : ∀ {Y : Objₜ} (g : Homₜ Y X), e ⊚ g = g) :
     e = 𝟙ₜ X := by
-  rw [← comp_id e, w]
+  rw [← comp_id (f := e), w]
 
 /-- `f` is a monomorphism: it cancels on the left. -/
 def Mono (f : Homₜ X Y) : Prop :=
@@ -103,41 +106,41 @@ def IsIso (f : Homₜ X Y) : Prop :=
   ∃ g : Homₜ Y X, g ⊚ f = 𝟙ₜ X ∧ f ⊚ g = 𝟙ₜ Y
 
 theorem isIso_id (X : Objₜ) : IsIso (𝟙ₜ X) :=
-  ⟨𝟙ₜ X, id_comp _, comp_id _⟩
+  ⟨𝟙ₜ X, id_comp .., comp_id ..⟩
 
 /-- A left inverse and a right inverse of the same morphism are equal. -/
 theorem left_inv_eq_right_inv {f : Homₜ X Y} {g g' : Homₜ Y X} (hg : g ⊚ f = 𝟙ₜ X)
     (hg' : f ⊚ g' = 𝟙ₜ Y) : g = g' := by
-  rw [← comp_id g, ← hg', ← comp_assoc, hg, id_comp]
+  rw [← comp_id (f := g), ← hg', ← comp_assoc, hg, id_comp]
 
 theorem IsIso.comp {f : Homₜ X Y} {g : Homₜ Y Z} (hf : IsIso f) (hg : IsIso g) :
     IsIso (g ⊚ f) := by
   obtain ⟨f', hf₁, hf₂⟩ := hf
   obtain ⟨g', hg₁, hg₂⟩ := hg
   refine ⟨f' ⊚ g', ?_, ?_⟩
-  · rw [comp_assoc, ← comp_assoc g' g f, hg₁, id_comp, hf₁]
-  · rw [comp_assoc, ← comp_assoc f f' g', hf₂, id_comp, hg₂]
+  · rw [comp_assoc, ← comp_assoc (h := g') (g := g) (f := f), hg₁, id_comp, hf₁]
+  · rw [comp_assoc, ← comp_assoc (h := f) (g := f') (f := g'), hf₂, id_comp, hg₂]
 
 theorem IsIso.mono {f : Homₜ X Y} (hf : IsIso f) : Mono f := by
   obtain ⟨g, hg, -⟩ := hf
   intro W a b e
-  rw [← id_comp a, ← id_comp b, ← hg, comp_assoc, comp_assoc, e]
+  rw [← id_comp (f := a), ← id_comp (f := b), ← hg, comp_assoc, comp_assoc, e]
 
 theorem IsIso.epi {f : Homₜ X Y} (hf : IsIso f) : Epi f := by
   obtain ⟨g, -, hg⟩ := hf
   intro Z a b e
-  rw [← comp_id a, ← comp_id b, ← hg, ← comp_assoc, ← comp_assoc, e]
+  rw [← comp_id (f := a), ← comp_id (f := b), ← hg, ← comp_assoc, ← comp_assoc, e]
 
 /-- The category whose morphisms are the family's (`f ≫ g` is `g ⊚ f`). A definition, not an
 instance: the objects may carry other categories. (`noncomputable` because the template's operations
 are axioms; a family whose operations compute drops it.) -/
-@[instance_reducible] noncomputable def toCategory : CategoryTheory.Category Objₜ where
+@[instance_reducible] noncomputable def toCategory : Category Objₜ where
   Hom := Homₜ
   id := 𝟙ₜ
   comp f g := g ⊚ f
-  id_comp f := comp_id f
-  comp_id f := id_comp f
-  assoc f g h := (comp_assoc h g f).symm
+  id_comp f := comp_id (f := f)
+  comp_id f := id_comp (f := f)
+  assoc f g h := (comp_assoc (h := h) (g := g) (f := f)).symm
 
 /-! ## Axioms: groupoid -/
 
@@ -151,21 +154,22 @@ are axioms; a family whose operations compute drops it.) -/
 
 /-- A left inverse is the inverse. -/
 theorem inv_eq_of_comp_eq_id {f : Homₜ X Y} {g : Homₜ Y X} (h : g ⊚ f = 𝟙ₜ X) : f⁻¹ₜ = g :=
-  (left_inv_eq_right_inv h (comp_inv_self f)).symm
+  (left_inv_eq_right_inv h (comp_inv_self (f := f))).symm
 
 /-- A right inverse is the inverse. -/
 theorem inv_eq_of_comp_eq_id' {f : Homₜ X Y} {g : Homₜ Y X} (h : f ⊚ g = 𝟙ₜ Y) : f⁻¹ₜ = g :=
-  left_inv_eq_right_inv (inv_comp_self f) h
+  left_inv_eq_right_inv (inv_comp_self (f := f)) h
 
 @[simp] theorem inv_inv (f : Homₜ X Y) : f⁻¹ₜ⁻¹ₜ = f :=
-  inv_eq_of_comp_eq_id (comp_inv_self f)
+  inv_eq_of_comp_eq_id (comp_inv_self (f := f))
 
 @[simp] theorem inv_id (X : Objₜ) : (𝟙ₜ X)⁻¹ₜ = 𝟙ₜ X :=
-  inv_eq_of_comp_eq_id (id_comp _)
+  inv_eq_of_comp_eq_id (id_comp ..)
 
 @[simp] theorem inv_comp (g : Homₜ Y Z) (f : Homₜ X Y) : (g ⊚ f)⁻¹ₜ = f⁻¹ₜ ⊚ g⁻¹ₜ :=
   inv_eq_of_comp_eq_id <| by
-    rw [comp_assoc, ← comp_assoc g⁻¹ₜ g f, inv_comp_self, id_comp, inv_comp_self]
+    rw [comp_assoc, ← comp_assoc (h := g⁻¹ₜ) (g := g) (f := f), inv_comp_self, id_comp,
+      inv_comp_self]
 
 @[simp] theorem inv_comp_cancel_left (f : Homₜ X Y) (g : Homₜ W X) : f⁻¹ₜ ⊚ f ⊚ g = g := by
   rw [← comp_assoc, inv_comp_self, id_comp]
@@ -208,6 +212,14 @@ theorem comp_inv_eq_iff {f : Homₜ X Y} {g : Homₜ Y Z} {h : Homₜ X Z} :
     exact (comp_inv_cancel_right g f).symm
 
 theorem isIso (f : Homₜ X Y) : IsIso f :=
-  ⟨f⁻¹ₜ, inv_comp_self f, comp_inv_self f⟩
+  ⟨f⁻¹ₜ, inv_comp_self (f := f), comp_inv_self (f := f)⟩
+
+/-- The groupoid whose morphisms are the family's, on the category `toCategory`. A definition, not
+an instance, like `toCategory`. -/
+@[instance_reducible] noncomputable def toGroupoid : Groupoid Objₜ :=
+  { toCategory with
+    inv := fun f => f⁻¹ₜ
+    inv_comp := fun f => comp_inv_self (f := f)
+    comp_inv := fun f => inv_comp_self (f := f) }
 
 end StructureTemplateExample.Equiv

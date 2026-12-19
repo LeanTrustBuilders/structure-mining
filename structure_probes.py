@@ -114,6 +114,8 @@ INFIX_HOMS = {"→": ("Function.comp", "id"), "⟶": ("CategoryTheory.CategorySt
               "→o": ("OrderHom.comp", "OrderHom.id"), "↪": ("Function.Embedding.trans", "Function.Embedding.refl"),
               "≃ₜ*": ("ContinuousMulEquiv.trans", "ContinuousMulEquiv.refl"),
               "→ₙ*": ("MulHom.comp", "MulHom.id"), "→+[·]": ("DistribMulActionHom.comp", "DistribMulActionHom.id"),
+              "→*[·]": ("MulDistribMulActionHom.comp", "MulDistribMulActionHom.id"),
+              "→[·]": ("MulActionHom.comp", "MulActionHom.id"),
               "→ᵃ[·]": ("AffineMap.comp", "AffineMap.id")}
 # an endomorphism with object arguments only is an identity only if it is named like one: otherwise
 # every `foo R M : M →ₗ[R] M` would be one

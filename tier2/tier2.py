@@ -77,6 +77,24 @@ def template_laws():
     return laws, tokens
 
 
+def strip_ascriptions(s):
+    """`(t : Homₜ X Y)` becomes `t`: no section names `Homₜ`, and unification finds the type (what is
+    left unknown, such as the second factor in `fstₜ ⊚ inlₜ = 𝟙ₜ X`, is closed over)."""
+    while (i := s.find(" : Homₜ")) >= 0:
+        depth, j = 0, i
+        while j > 0 and not (s[j - 1] == "(" and depth == 0):
+            j -= 1
+            depth += {")": 1, "(": -1}.get(s[j], 0)
+        depth, k = 0, i
+        while k < len(s) and not (s[k] == ")" and depth == 0):
+            depth += {"(": 1, ")": -1}.get(s[k], 0)
+            k += 1
+        if j == 0 or k == len(s):
+            return s
+        s = s[:j - 1] + s[j:i] + s[k + 1:]
+    return s
+
+
 def axiom_statement(decl):
     """An axiom's binders and type as a law: variables become named holes, hypotheses premises."""
     sp_ = sp.spans(decl)
@@ -94,7 +112,8 @@ def axiom_statement(decl):
         k += 1
     if k >= len(sp_) or decl[sp_[k][0]:sp_[k][1]] != ":":
         return None
-    concl = decl[sp_[k][1]:].strip()
+    concl = strip_ascriptions(decl[sp_[k][1]:].strip())
+    hyps = [strip_ascriptions(h) for h in hyps]
     stmt = " → ".join([f"({h})" for h in hyps] + [f"({concl})" if hyps else concl])
     for v in sorted(variables, key=len, reverse=True):
         stmt = re.sub(r"(?<![\w'?])" + re.escape(v) + r"(?![\w'])", "?" + v, stmt)
@@ -170,10 +189,13 @@ def acting_ops(ds, recs, op):
     return None
 
 
+# The notations take their arguments syntactically (`𝟙ₜ X` puts `X` in the identity's application):
+# a function `fun X => Hom.id X` would need the instances of a bound `X`, which do not exist.
+
 def comp_notation(op):
     """`⊚` for a composition: `g ⊚ f` is `f` followed by `g`, whatever the argument order."""
     if op == "function":
-        return 'local infixr:80 " ⊚ " => fun g f => g ∘ f'
+        return 'local notation:80 g:81 " ⊚ " f:80 => (g ∘ f)'
     hs = op.homs()
     if len(hs) >= 2:
         diag = op.diagrammatic()
@@ -182,21 +204,22 @@ def comp_notation(op):
     else:
         return None
     first, second = ("f", "g") if diag else ("g", "f")
-    return f'local infixr:80 " ⊚ " => fun g f => {op.app({hs[0]: first, hs[1]: second})}'
+    return f'local notation:80 g:81 " ⊚ " f:80 => {op.app({hs[0]: first, hs[1]: second})}'
 
 
 def id_notation(op):
     """`𝟙ₜ X`, the identity of the object `X`, passed by position or by name, or left to unification."""
+    head = 'local notation:max "𝟙ₜ " X:max => '
     if op == "function":
-        return 'local notation "𝟙ₜ" => fun _ => id'
+        return head + "(@id X)"
     e = sp.endpoints(op.concl)
     obj = e[1] if e else None
     for k, b in enumerate(op.explicit):
         if b["name"] == obj:
-            return f'local notation "𝟙ₜ" => fun X => {op.app({k: "X"})}'
+            return head + op.app({k: "X"})
     if any(b["name"] == obj for b in op.binders):
-        return f'local notation "𝟙ₜ" => fun X => {op.app({}, {obj: "X"})}'
-    return f'local notation "𝟙ₜ" => fun _ => {op.app({})}'
+        return head + op.app({}, {obj: "X"})
+    return head + f"((fun _ => {op.app({})}) X)"
 
 
 def pair_notation(token, op, which):
@@ -208,7 +231,7 @@ def pair_notation(token, op, which):
     else:
         swap = sp.split_conn(e[1], "×")[0] != sp.endpoints(op.explicit[hs[0]]["type"])[1]
     args = {hs[0]: "g", hs[1]: "f"} if swap else {hs[0]: "f", hs[1]: "g"}
-    return f'local notation "{token}" => fun f g => {op.app(args)}'
+    return f'local notation:max "{token} " f:max g:max => {op.app(args)}'
 
 
 def morphism_notations(ops):
@@ -220,11 +243,13 @@ def morphism_notations(ops):
         out["𝟙ₜ"] = id_notation(ops["id"])
     if "inverse" in ops and ops["inverse"].homs():
         inv = ops["inverse"].app({ops["inverse"].homs()[0]: "f"})
-        out["⁻¹ₜ"] = f'local postfix:max "⁻¹ₜ" => fun f => {inv}'
-        out["dualₜ"] = f'local notation "dualₜ" => fun f => {inv}'
+        out["⁻¹ₜ"] = f'local notation:max f:max "⁻¹ₜ" => {inv}'
+        out["dualₜ"] = f'local notation:max "dualₜ " f:max => {inv}'
     for role, token in (("fst", "fstₜ"), ("snd", "sndₜ"), ("inl", "inlₜ"), ("inr", "inrₜ")):
         if role in ops:
             out[token] = f'local notation "{token}" => {ops[role].app({})}'
+            # projections and injections are found by `×` in their types: the product of the objects
+            out["×ₜ"] = 'local infixr:35 " ×ₜ " => _root_.Prod'
     for role, token, which in (("pairing", "liftₜ", "lift"), ("copairing×", "descₜ", "desc")):
         if role in ops:
             try:
@@ -234,19 +259,58 @@ def morphism_notations(ops):
     return {t: n for t, n in out.items() if n}
 
 
-def action_notations(ops, acting):
-    """The notations of an action: `mapₜ`, `comapₜ`, and `⊚`, `𝟙ₜ` for the morphisms it is along."""
+def action_notations(ops, roles, act):
+    """The notations of an action: `mapₜ`, `comapₜ` (those of `roles`), and `⊚`, `𝟙ₜ` for the
+    morphisms it is along."""
     out = {}
     for role, token in (("map", "mapₜ"), ("comap", "comapₜ")):
-        if role in ops:
+        if role in ops and role in roles:
             a, fi = map_binders(ops[role])
             if fi is not None:
                 out[token] = f'local notation "{token}" => fun f a => {ops[role].app({fi: "f", a: "a"})}'
-    act = acting.get("map") or acting.get("comap")
     if act:
         out["⊚"] = comp_notation("function" if act["kind"] == "function" else act["comp"])
         out["𝟙ₜ"] = id_notation("function" if act["kind"] == "function" else act["id"])
     return {t: n for t, n in out.items() if n}
+
+
+def acting_head(op):
+    """The head of the type of the morphisms a `map` or `comap` is along."""
+    a, fi = map_binders(op)
+    return None if fi is None else sp.head_args(op.explicit[fi]["type"])[0]
+
+
+def action_contexts(ops, acting):
+    """The sections of an action: one, or one for `map` and one for `comap` when they act along
+    different morphisms (pushout along module morphisms, pullback along group morphisms), and then
+    no law uses both."""
+    if "map" in ops and "comap" in ops and acting_head(ops["map"]) != acting_head(ops["comap"]):
+        return [("action_map", action_notations(ops, {"map"}, acting.get("map"))),
+                ("action_comap", action_notations(ops, {"comap"}, acting.get("comap")))]
+    return [("action", action_notations(ops, {"map", "comap"}, acting.get("map") or acting.get("comap")))]
+
+
+# a Mathlib category's morphisms in a statement: the datasets record the projections `comp`, `id`
+# of `CategoryStruct` (and `Functor.map`) by their structure, so both forms are looked for
+CATEGORY = ("CategoryTheory.CategoryStruct", "CategoryTheory.CategoryStruct.comp",
+            "CategoryTheory.CategoryStruct.id", "CategoryTheory.Functor", "CategoryTheory.Functor.map")
+
+
+def bridges_of(ds, decls):
+    """Theorems stating one of the family's compositions or identities (`decls`) together with the
+    morphisms of a Mathlib category: the family may already sit in one (`F (g ⊚ f) = F f ≫ F g`),
+    whose API then applies."""
+    cat = {ds.id[c] for c in CATEGORY if c in ds.id}
+    out = set()
+    for d in decls:
+        if d in ds.id:
+            for t in ds.into("statement", ds.id[d]):
+                t = int(t)
+                if ds.kind[t] == "theorem" and "_private" not in ds.name[t] \
+                        and cat & {int(j) for j in ds.out("statement", t)}:
+                    out.add(ds.name[t])
+    # the compatibility lemmas first
+    return sorted(out, key=lambda n: (not n.endswith(("_comp", "_id", "_trans", "_refl")), n))
 
 
 # --- sameness: what "up to isomorphism" means for a family ------------------------------------------
@@ -293,7 +357,7 @@ class Sameness:
         return app if self.kind == "relation" else f"Nonempty {app}"
 
     def notation(self, token):
-        return f'local infix:50 " {token} " => fun x y => {self("x", "y")}'
+        return f'local notation:50 x:51 " {token} " y:51 => {self("x", "y")}'
 
 
 def sameness_of(ds, recs, key, candidates):
@@ -330,7 +394,10 @@ def laws_in(section, notations, laws, tokens, upto):
         used = {t for t in tokens if uses(stmt, t)}
         if upto != bool(used & {"≈ₜ", "≋ₜ"}) or not used <= set(notations):
             continue
-        roles = sorted({("act." if section == "action" and t in ("⊚", "𝟙ₜ") else "") + ROLE[t]
+        # an action's sections state the action's laws, not those of the morphisms it is along
+        if section.startswith("action") and not used & {"mapₜ", "comapₜ", "≋ₜ"}:
+            continue
+        roles = sorted({("act." if section.startswith("action") and t in ("⊚", "𝟙ₜ") else "") + ROLE[t]
                         for t in used if t in ROLE})
         out.append((template, name, stmt, roles))
     return out
@@ -383,7 +450,7 @@ def generate(args):
                         acting[role] = act
         same, coherence = sameness_of(ds, recs, key, candidates[key])
         # one section per context, its notations, and the laws it can state
-        contexts = [("morphisms", morphism_notations(ops)), ("action", action_notations(ops, acting))]
+        contexts = [("morphisms", morphism_notations(ops))] + action_contexts(ops, acting)
         sections = []
         for section, notations in contexts:
             if not args.upto:
@@ -395,7 +462,12 @@ def generate(args):
                 found = [(t, f"{n}~{S.label}", s, r) for t, n, s, r in laws_in(section, ns, laws, tokens, True)]
                 sections.append((f"{section}_{S.label}", ns, found))
         sections = [s for s in sections if s[2]]
-        entry = {"family": key, "sameness": [[S.kind, S.op.name] for S in same], "coherence": coherence}
+        # what the family may already have: families named inside it or around it, and theorems
+        # putting it in a Mathlib category
+        siblings = sorted(k for k in shapes if k != key and (k.startswith(key + ".") or key.startswith(k + ".")))
+        bridges = bridges_of(ds, [d for r in ("comp", "id") for d in shapes[key]["roles"].get(r, [])])
+        entry = {"family": key, "sameness": [[S.kind, S.op.name] for S in same], "coherence": coherence,
+                 "siblings": [[k, sorted(shapes[k]["roles"])] for k in siblings], "bridges": bridges}
         if not sections:
             plan.append(dict(entry, slug=None, laws=[]))
             continue
@@ -479,7 +551,8 @@ def merge(args):
 
 # --- report ----------------------------------------------------------------------------------------
 
-MISSING = {"derived", "rfl", "simp", "ext_simp", "unfold_simp", "unfold_exact", "unfold_ext_simp", "open"}
+MISSING = {"derived", "rfl", "simp", "ext_simp", "simp_abel", "unfold_simp", "unfold_exact", "unfold_ext_simp",
+           "open"}
 
 
 def outcome(law):
@@ -528,6 +601,7 @@ def report(args):
                "derived": "no lemma states it; `exact?` proves it from an extensionality lemma or by unfolding",
                "rfl": "no lemma states it; `rfl` proves it", "simp": "no lemma states it; `simp` proves it",
                "ext_simp": "no lemma states it; `ext <;> simp` proves it",
+               "simp_abel": "no lemma states it; `simp` then `abel` proves it (after `ext` if it applies)",
                "unfold_simp": "no lemma states it; `simp` proves it once the family's operations are unfolded",
                "unfold_exact": "no lemma states it; `exact?` proves it once the family's operations are unfolded",
                "unfold_ext_simp": "no lemma states it; `ext <;> simp` proves it once the operations are unfolded",
@@ -542,6 +616,18 @@ def report(args):
           + (f"; precision {verdicts['confirmed'] / decided:.0%}." if decided else "."), "",
           "| Family | Gap | Verdict | Outcomes of its laws |", "| --- | --- | --- | --- |"]
     L += ["| " + " | ".join(r) + " |" for r in gap_rows]
+    related = [p for p in plan.values() if p.get("siblings") or p.get("bridges")]
+    if related:
+        L += ["", "## What the families may already have", "",
+              "Families named inside or around each family (with their roles), and theorems stating its",
+              "composition or identity together with the morphisms of a Mathlib category: the family may",
+              "already sit in one, whose API then applies.", "",
+              "| Family | Related families | Theorems into a category |", "| --- | --- | --- |"]
+        for p in sorted(related, key=lambda p: p["family"]):
+            sib = "; ".join(f"`{k}` ({', '.join(r)})" for k, r in p.get("siblings", []))
+            br = p.get("bridges", [])
+            brs = ", ".join(f"`{b}`" for b in br[:3]) + (f" and {len(br) - 3} more" if len(br) > 3 else "")
+            L.append(f"| {p['family']} | {sib} | {brs} |")
     L += ["", "| Family | Law | Outcome | Existing lemma |", "| --- | --- | --- | --- |"]
     L += ["| " + " | ".join(r) + " |" for r in rows]
     Path(args.md).write_text("\n".join(L) + "\n")
@@ -550,7 +636,7 @@ def report(args):
 
 # the axioms of the template `Sameness` that say a sameness is a congruence, by property
 CONGRUENCE = {"same_refl": "refl", "fsame_refl": "refl", "same_symm": "symm", "fsame_symm": "symm",
-              "same_trans": "trans", "fsame_trans": "trans", "same_comp": "comp", "same_inv": "inv",
+              "same_trans": "trans", "fsame_trans": "trans", "same_comp": "comp",
               "map_fsame": "map", "comap_fsame": "comap"}
 
 
@@ -577,7 +663,7 @@ def sameness_report(args):
                       f"present ({short(g.get('via', '')).rsplit('.', 1)[-1]})" if outcome(g) == "present"
                       else outcome(g)) if g else ""
     none = []
-    props = ["refl", "symm", "trans", "comp", "inv", "map", "comap"]
+    props = ["refl", "symm", "trans", "comp", "map", "comap"]
     for p in plan:
         same, coh = p.get("sameness", []), p.get("coherence", [])
         if not same and not coh:

@@ -54,10 +54,10 @@ instantiating it rather than inventing it:
 
 | Template | Laws a family proves | Derived, with proofs |
 | --- | --- | --- |
-| `Category`: category, groupoid block, duality block | 7 | 42 theorems, 4 definitions (`Mono`, `Epi`, `IsIso`, the `Category` structure) |
+| `Category`: category, groupoid block, duality block, preadditive block | 9 | 58 theorems, 9 definitions (`Mono`, `Epi`, `IsIso`, the `Category`, `Groupoid` and `Preadditive` structures, the dual as a functor, composition as an additive map) |
 | `Action`: `map` and `comap` along morphisms, Galois connection block, Frobenius block | 6 | 28 theorems, `mapEquiv` |
-| `Products`: binary products, coproducts on the same objects | 9 | 33 theorems, 7 definitions (`prodMap`, `swap`, `diag`, the associator, …) |
-| `Sameness`: laws up to a sameness, on morphisms and on an action | 19 | 21 theorems, 12 definitions (the quotient category, functoriality on the classes) |
+| `Products`: binary products, coproducts on the same objects, biproducts | 18 | 38 theorems, 7 definitions (`prodMap`, `swap`, `diag`, the associator, …) |
+| `Sameness`: laws up to a sameness, on morphisms and on an action | 18 | 25 theorems, 13 definitions (the quotient category and groupoid, functoriality on the classes) |
 
 Each file has three kinds of blocks:
 
@@ -69,7 +69,14 @@ Each file has three kinds of blocks:
 To instantiate a template, copy it next to the family, point the notations at the family's
 operations (a notation also absorbs argument order: `g ⊚ f` can be `f.trans g`), replace each axiom
 by a theorem of the family with the same name and binders, and rename to the family's conventions.
-Every derived declaration then compiles unchanged.
+The derived proofs use only the axioms, and pass arguments to them by name, so they compile with
+few changes. Each file's docstring says how to adapt it: it is a starting point, not a
+specification, and its universes, hypotheses and entries are the family's to change. Its advice
+comes from instantiating the templates for five Tau Ceti families: declare variables before the
+notations that name them; use what the family already has (a Mathlib category, its own notion of
+isomorphism) instead of the template's `Mono`, `Epi`, `IsIso`; state on the nose what holds on the
+nose; prove a sameness defined by an invariant through that invariant; let `map` and `comap` act
+along different morphisms when they do.
 [`templates/Examples/EquivGroupoid.lean`](templates/Examples/EquivGroupoid.lean) does it for
 Mathlib's `Equiv`: five notation lines and five one-line axioms (`Equiv.trans_assoc`,
 `Equiv.trans_refl`, …), then the template's derived part, verbatim.
@@ -146,8 +153,12 @@ Checked against the dataset:
 checkout of the project. The laws are the templates' axioms, read from the Lean files: each axiom
 becomes a law, its variables named holes and its hypotheses premises. For a family, the generator
 points the templates' notations (`⊚`, `𝟙ₜ`, `⁻¹ₜ`, `mapₜ`, `liftₜ`, …) at the family's operations, in
-one section per context (the family's own morphisms; the morphisms an action is along), and states
-every law whose notations the section defines.
+one section per context, and states every law whose notations the section defines. The contexts
+are the family's own morphisms, and its action: one section when `map` and `comap` act along the
+same morphisms, one each when they do not (an extension is pushed out along module morphisms and
+pulled back along group morphisms), and then no law uses both. The notations take their arguments
+syntactically (`𝟙ₜ X` puts `X` into the identity's application): a function `fun X => Hom.id X`
+would need instances on a bound `X`.
 
 ```
 python3 -I tier2/tier2.py generate --dataset DIR --probes report.json --out WORK --top 40
@@ -158,11 +169,17 @@ python3 -I tier2/tier2.py report --work WORK --probes report.json --md tier2.md
 A law reads `(?h ⊚ ?g) ⊚ ?f = ?h ⊚ ?g ⊚ ?f` under the family's notations. The checker
 (`tier2/Checker.lean`, a `#law` command) elaborates it, closes it over whatever unification leaves
 unknown (variables, objects, the types they live in, instances), so no context has to be written
-by hand, and tries `exact?`, `rfl`, `simp` and `ext <;> simp` under a heartbeat budget. When none
+by hand, and tries `exact?`, `rfl`, `simp`, `ext <;> simp` and `simp` then `abel` (when the imports
+provide `abel`) under a heartbeat budget. When none
 proves it, it unfolds the family's own operations, one at a time and then all together, and tries
 `simp`, `exact?` and `ext <;> simp` again: a lemma may exist only for what an operation is defined
 as (`dgCompZero f g := dgComp f g (zero_add 0)` has no unit lemma, `dgComp` has one). One family is
 checked per `lake env lean` process (up to 10 GB with 60 imports).
+
+The report also says what a family may already have, which an agent should use rather than
+rebuild: the families named inside it or around it (`Isogeny.Hom` next to `Isogeny`), and the
+theorems stating its composition or identity together with the morphisms of a Mathlib category
+(`ComoduleCat.ofHom_comp`, `dgClosedHom_comp`).
 
 On Tau Ceti `7a603b6`, the top 40 families gave 220 laws
 ([`results/tier2-tauceti-7a603b6.md`](results/tier2-tauceti-7a603b6.md)):
@@ -225,6 +242,7 @@ and unitors are fields of an instance, which this detection does not see.
 | Tau Ceti `8befae0`, without | 97,944 | 4 s | 0.5 GB |
 | LeanMachineLearning `d707a02` | 2,753 | 0.5 s | 0.07 GB |
 | Tau Ceti `7a603b6`, signature fallback | 1,159,860 | 1.5 min | 6.4 GB |
+| Mathlib `0c200c9` (v4.37.0-rc2, from `mathlib-datasets`) | 333,301 | 15 s | 1.4 GB |
 
 ## Known noise
 

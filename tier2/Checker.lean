@@ -5,11 +5,13 @@ The law checker of tier 2, pasted after the imports of every generated file.
 holes (`comp (comp ?h ?g) ?f = comp ?h (comp ?g ?f)`): unification gives them their types, and every
 unknown left (the variables, objects, the types they live in, instances) is closed over, so the law
 is stated in the most general context the operations allow. Then it tries, in this order,
-`exact?` (an existing lemma states it), `rfl`, `simp`, and `ext <;> simp`, each under a heartbeat
+`exact?` (an existing lemma states it), `rfl`, `simp`, `ext <;> simp` and `abel`, each under a heartbeat
 budget, and prints one line `LAW {json}` with the outcome:
 
 * `present`, with `via` the head constant of the proof `exact?` found;
 * `rfl`, `simp`, `ext_simp`: missing as a lemma, and proved by that tactic;
+* `simp_abel`: missing as a lemma, and proved by `simp` then `abel` (after `ext` when it applies), when
+  the imports provide `abel`;
 * `unfold_simp`, `unfold_exact` (with `via`), `unfold_ext_simp`: missing as a lemma, and proved by
   that tactic once some of the family's operations, listed in the command, are unfolded (one at a
   time, then all together; `unfolded` says which);
@@ -55,6 +57,13 @@ def tryTactics (stmt : Expr) (tacs : Array (TSyntax `tactic)) (hb : Nat) : TermE
     catch _ => pure none
   s.restore (restoreInfo := true)
   return r
+
+/-- `tryTactics` with a tactic parsed at run time, `false` when the imports do not provide its
+syntax (`abel` is Mathlib's). -/
+def tryParsed (stmt : Expr) (tac : String) (hb : Nat) : TermElabM Bool := do
+  match Parser.runParserCategory (← getEnv) `tactic tac with
+  | .ok stx => return (← tryTactics stmt #[⟨stx⟩] hb).isSome
+  | .error _ => return false
 
 /-- `tryTactics` with one tactic. -/
 def tryTactic (stmt : Expr) (tac : TSyntax `tactic) (hb : Nat) : TermElabM (Option Expr) :=
@@ -105,6 +114,8 @@ syntax (name := law) "#law " str str "[" ident,* "]" " : " term : command
         out [("status", "simp"), ("stmt", pp)]
       else if (← tryTactic stmt (← `(tactic| (intros; ext <;> simp))) 200000).isSome then
         out [("status", "ext_simp"), ("stmt", pp)]
+      else if ← tryParsed stmt "(intros; (try ext) <;> (try simp) <;> abel)" 200000 then
+        out [("status", "simp_abel"), ("stmt", pp)]
       else
         -- the family's operations unfolded, one at a time then all together, and the tactics again
         let one := ops.getElems.map fun i => #[i]
