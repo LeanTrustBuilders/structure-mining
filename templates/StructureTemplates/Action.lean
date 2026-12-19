@@ -24,6 +24,22 @@ along retractions, the equivalence along an isomorphism), with two optional bloc
 
 When the laws hold only up to a sameness (`comap id` is equivalent to the identity, not equal to it),
 use the template `Sameness` instead: functoriality then holds on the quotient.
+
+## Adapting it
+
+The file is a starting point, not a specification to conform to: its purpose is to help write the
+family's API. Modify it freely.
+
+* **Universes.** Objects and morphisms live in `Type` here; use the family's universes (`Type u`,
+  `Sort u`, several of them).
+* **Hypotheses.** Add the hypotheses the family needs, to the signature (instances on each object,
+  such as `[W.IsElliptic]`, a context of variables) or to single statements (a condition on the
+  morphisms, a nonzero degree).
+* **Entries.** Drop what does not apply or is not worth having, weaken or strengthen statements,
+  change their form (an `iff` instead of two implications, a `simp` orientation), and rewrite proofs
+  that do not fit.
+* **Additions.** Add what the family needs beyond the template; if it is general, it may belong in the
+  template too.
 -/
 
 namespace StructureTemplate.Action
