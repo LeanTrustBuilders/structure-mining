@@ -1,4 +1,4 @@
-name = "structure-mining"
+name = "StructureMining"
 defaultTargets = ["StructureTemplates", "Examples"]
 
 # The Mathlib of Tau Ceti at 7a603b6, whose dataset the probes and tier 2 were run on.
