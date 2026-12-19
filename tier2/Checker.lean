@@ -74,7 +74,8 @@ def elabStatement (t : Term) : TermElabM Expr := do
   let e ← withoutErrToSorry do
     let e ← elabTerm t (some (mkSort Level.zero))
     synthesizeSyntheticMVars (postpone := .yes) (ignoreStuckTC := true)
-    instantiateMVars e
+    -- the notations of a family are functions: reduce their applications
+    Core.betaReduce (← instantiateMVars e)
   let r ← abstractMVars e
   lambdaBoundedTelescope r.expr r.numMVars fun xs b => mkForallFVars xs b
 

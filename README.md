@@ -142,11 +142,12 @@ Checked against the dataset:
 
 ## Tier 2: the laws, checked by Lean
 
-`tier2/tier2.py` takes the top families of the ranking, fills templates with their operations, and
-checks each law in a built checkout of the project. The templates cover categories, groupoids and
-dualities (`comp_assoc`, `id_comp`, `inv_comp`, `inv_comp_self`, …), `map` and `comap` along the
-acting morphisms (`map_id`, `map_comp`, `comap_comp`, the Galois connection), and products and
-biproducts (`fst_comp_lift`, `lift_comp`, `desc_comp_inl`, …).
+`tier2/tier2.py` checks the laws of the API templates on the top families of the ranking, in a built
+checkout of the project. The laws are the templates' axioms, read from the Lean files: each axiom
+becomes a law, its variables named holes and its hypotheses premises. For a family, the generator
+points the templates' notations (`⊚`, `𝟙ₜ`, `⁻¹ₜ`, `mapₜ`, `liftₜ`, …) at the family's operations, in
+one section per context (the family's own morphisms; the morphisms an action is along), and states
+every law whose notations the section defines.
 
 ```
 python3 -I tier2/tier2.py generate --dataset DIR --probes report.json --out WORK --top 40
@@ -154,7 +155,7 @@ python3 -I tier2/tier2.py run --project CHECKOUT --work WORK --jobs 1
 python3 -I tier2/tier2.py report --work WORK --probes report.json --md tier2.md
 ```
 
-A law is written with named holes (`comp (comp ?h ?g) ?f = comp ?h (comp ?g ?f)`). The checker
+A law reads `(?h ⊚ ?g) ⊚ ?f = ?h ⊚ ?g ⊚ ?f` under the family's notations. The checker
 (`tier2/Checker.lean`, a `#law` command) elaborates it, closes it over whatever unification leaves
 unknown (variables, objects, the types they live in, instances), so no context has to be written
 by hand, and tries `exact?`, `rfl`, `simp` and `ext <;> simp` under a heartbeat budget. When none
@@ -190,17 +191,19 @@ category up to isomorphism, not a category.
 ### Up to a sameness
 
 A law no tactic proves as an equation is often true only up to isomorphism.
-`generate --upto --only RESULTS` looks, for each family, for what may say that two of its members
-are the same:
+`generate --upto --only RESULTS` states the laws of the template `Sameness` for the families with
+unproved laws, with `≈ₜ` (on morphisms) or `≋ₜ` (on an action's fibres) pointing at each sameness
+found for the family, and at `CategoryTheory.Iso`. It looks for what may say that two members of a
+family are the same:
 
 - a `Setoid` on the family;
 - a `Prop`-valued relation between two members, or a type of them (used as `Nonempty (T x y)`), kept
   when it is symmetric (a `symm` or `refl` declaration) or named so (`Iso`, `Equiv`, `Concord…`, …);
 - definitions in the family's namespace whose type is an isomorphism (coherence data).
 
-It states each unproved law up to each candidate and up to `CategoryTheory.Iso` (level 1), and
-whether each candidate is reflexive, symmetric, transitive and compatible with the family's
-composition, `map` and `comap` (level 2); `sameness` writes the report. Proving a law up to a
+The template's axioms say both things checked: the laws up to the candidate (level 1), and whether
+the candidate is reflexive, symmetric, transitive and compatible with the family's composition,
+`map` and `comap` (level 2); `sameness` writes the report. Proving a law up to a
 sameness usually means building an equivalence, which no tactic here does: those laws are reported
 for an agent, with the candidate to use.
 
