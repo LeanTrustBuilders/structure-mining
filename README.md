@@ -157,6 +157,33 @@ At least one is true and beyond the tactics: associativity of `dgCompZero`, whos
 degree equations of `dgComp_assoc`. For these families the template to match is a bicategory, or a
 category up to isomorphism, not a category.
 
+### Up to a sameness
+
+A law no tactic proves as an equation is often true only up to isomorphism.
+`generate --upto --only RESULTS` looks, for each family, for what may say that two of its members
+are the same:
+
+- a `Setoid` on the family;
+- a `Prop`-valued relation between two members, or a type of them (used as `Nonempty (T x y)`), kept
+  when it is symmetric (a `symm` or `refl` declaration) or named so (`Iso`, `Equiv`, `Concord…`, …);
+- definitions in the family's namespace whose type is an isomorphism (coherence data).
+
+It states each unproved law up to each candidate and up to `CategoryTheory.Iso` (level 1), and
+whether each candidate is reflexive, symmetric, transitive and compatible with the family's
+composition, `map` and `comap` (level 2); `sameness` writes the report. Proving a law up to a
+sameness usually means building an equivalence, which no tactic here does: those laws are reported
+for an agent, with the candidate to use.
+
+On Tau Ceti `7a603b6`
+([`results/tier2-sameness-tauceti-7a603b6.md`](results/tier2-sameness-tauceti-7a603b6.md)), 20 of the
+40 families have a candidate or coherence isomorphisms. The topological and profinite group
+extensions have `continuousEquivSetoid`, compatible with `map` and `comap`
+(`continuousEquivSetoid_map`, `continuousEquivSetoid_comap`), so their functoriality belongs on the
+quotient; `ExactEquiv` has the isomorphisms `qMapIdIso` and `qMapCompIso` of a pseudofunctor;
+`GTree.SameDeformationSpace` is an equivalence and `GTree.Dominates` only a preorder. The homotopy
+equivalences and `GradedExactEquiv` have none: a candidate missing definition. The cospan associator
+and unitors are fields of an instance, which this detection does not see.
+
 ## Runs
 
 | Dataset | Declarations | Time | Memory |

@@ -207,6 +207,81 @@ def acting_ops(ds, recs, op):
     return None
 
 
+# --- sameness: what "up to isomorphism" means for a family ------------------------------------------
+
+def sides(stmt):
+    """The two sides of a generated equation `lhs = rhs`, split at its top-level `=`."""
+    t = sp.tokens(stmt)
+    if t.count("=") != 1 or "≤" in t or "↔" in t:
+        return None
+    k = t.index("=")
+    return " ".join(t[:k]), " ".join(t[k + 1:])
+
+
+def sameness_kind(rec, key):
+    """How a declaration could say that two members of the family `key` are the same: a `Setoid` on it,
+    a `Prop`-valued relation between two of its members, or a type of them (`Nonempty (T x y)`)."""
+    concl = sp.strip(rec.get("conclusion", ""))
+    ex = [b for b in rec.get("binders", []) if b.get("explicit")]
+    kidx = [k for k, b in enumerate(ex) if sp.head_args(b["type"])[0] == key]
+    h, a = sp.head_args(concl)
+    if h == "Setoid" and a and sp.head_args(a[0])[0] == key:
+        return "setoid", kidx
+    if len(kidx) == 2 and concl == "Prop":
+        return "relation", kidx
+    if len(kidx) == 2 and concl.startswith(("Type", "Sort")):
+        return "type", kidx
+    return None, kidx
+
+
+def is_iso_type(concl):
+    """Whether a conclusion is an isomorphism type: `X ≅ Y`, or a type named so (`GlobularIso …`)."""
+    concl = sp.strip(concl)
+    h = sp.head_args(concl)[0] or ""
+    return "≅" in sp.tokens(concl) or bool(re.search(r"Iso$|Iso[A-Z]|Equivalence$", h.rsplit(".", 1)[-1]))
+
+
+SAMENESS_NAME = re.compile(r"Iso|Equiv|Concord|Homotop|Cohomolog|Similar|Conjugate|Isomorphic|Congr|Setoid")
+
+
+class Sameness:
+    """A candidate sameness `S` of a family, and `S x y` as text."""
+
+    def __init__(self, kind, op=None, kidx=None):
+        self.kind, self.op, self.kidx = kind, op, kidx
+        self.label = "Iso" if op is None else op.name.rsplit(".", 1)[-1]
+
+    def __call__(self, x, y):
+        if self.kind == "iso":
+            return f"Nonempty (CategoryTheory.Iso {x} {y})"
+        if self.kind == "setoid":
+            return f"(@Setoid.r _ {self.op.app({})} {x} {y})"
+        app = self.op.app({self.kidx[0]: x, self.kidx[1]: y})
+        return app if self.kind == "relation" else f"Nonempty {app}"
+
+
+def upto_laws(F, S, strict):
+    """The laws of level 1 (the equations `strict` that nothing proved, up to `S`) and of level 2 (`S`
+    is an equivalence, compatible with the family's composition, `map` and `comap`)."""
+    out = [("up to", f"{law}~{S.label}", S(*lr), pair) for law, lr, pair in strict]
+    if S.kind == "iso":
+        return out
+    out += [("congruence", f"{S.label}:refl", S("?x", "?x"), None),
+            ("congruence", f"{S.label}:symm", f"{S('?x', '?y')} → {S('?y', '?x')}", None),
+            ("congruence", f"{S.label}:trans", f"{S('?x', '?y')} → {S('?y', '?z')} → {S('?x', '?z')}", None)]
+    try:
+        if F.has("comp"):
+            out.append(("congruence", f"{S.label}:comp", f"{S('?f', '?f₁')} → {S('?g', '?g₁')} → "
+                        f"{S(F.C('?g', '?f'), F.C('?g₁', '?f₁'))}", None))
+        for role, M in (("map", F.M), ("comap", F.CM)):
+            if F.has(role):
+                out.append(("congruence", f"{S.label}:{role}",
+                            f"{S('?A', '?B')} → {S(M('?f', '?A'), M('?f', '?B'))}", None))
+    except (KeyError, IndexError, TypeError):
+        pass
+    return out
+
+
 def generate(args):
     ds = sp.Dataset(args.dataset)
     probes = json.loads(Path(args.probes).read_text())
@@ -218,6 +293,14 @@ def generate(args):
     names = {d for k in chosen for v in shapes[k]["roles"].values() for d in v}
     names |= {n for pair in sp.INFIX_HOMS.values() for n in pair}
     names |= {a + s for k in chosen for a in shapes[k]["acting"] for s in (".comp", ".trans", ".id", ".refl")}
+    # declarations that may say two members of a family are the same, or give coherence isomorphisms
+    candidates = {}
+    for k in chosen:
+        about = {int(j) for j in ds.into("statement", ds.id[k])}
+        for d in shapes[k]["roles"].values():
+            about |= {int(j) for o in d if o in ds.id for j in ds.into("statement", ds.id[o])}
+        candidates[k] = {ds.name[j] for j in about if ds.kind[j] in ("definition", "structure", "inductive", "instance")}
+        names |= candidates[k]
     keep = lambda n: n in names
     recs = ds.facet("statement", keep=keep)
     if recs is None:
@@ -257,7 +340,28 @@ def generate(args):
                 continue
         if only is not None:
             laws = [x for x in laws if (key, x[1]) in only]
+        same, coherence = [], []
+        near = (key,) + ((sp.ns_of(key),) if sp.ns_of(key).count(".") >= 1 else ())
+        for c in sorted(candidates[key]):
+            if c not in recs or "_private" in c:
+                continue
+            kind, kidx = sameness_kind(recs[c], key)
+            # a relation or a type between two members is a sameness when it is symmetric or says so:
+            # `Hom X Y` relates two members too, but it is not one
+            if kind in ("relation", "type") and not (SAMENESS_NAME.search(c.rsplit(".", 1)[-1])
+                                                    or c + ".symm" in ds.id or c + ".refl" in ds.id):
+                kind = None
+            if kind:
+                same.append(Sameness(kind, Op(c, recs[c]), kidx))
+            elif is_iso_type(recs[c].get("conclusion", "")) and ds.kind[ds.id[c]] == "definition" \
+                    and sp.ns_of(c).startswith(near):
+                coherence.append(c)
+        if args.upto:
+            strict = [(l, sides(st), p) for _, l, st, p in laws if sides(st)]
+            laws = [x for S in same + [Sameness("iso")] for x in upto_laws(F, S, strict)]
         if not laws:
+            plan.append({"family": key, "slug": None, "sameness": [[S.kind, S.op.name] for S in same],
+                         "coherence": coherence, "laws": []})
             continue
         own_ops = sorted({op.name for op in ops.values() if op.name in ds.id and ds.scope[ds.id[op.name]] == "project"})
         # imports: the modules of the operations and of the theorems about them, most relevant first
@@ -274,9 +378,11 @@ def generate(args):
         slug = re.sub(r"[^\w]", "_", key)
         for variant, imports in (("full", [m for m, _ in mods.most_common(args.max_imports) if m]), ("min", own)):
             text = "".join(f"import {m}\n" for m in imports) + "\n" + checker + "\n"
-            text += "".join(f'#law "{key}" "{law}" [{", ".join(own_ops)}] : {stmt}\n' for _, law, stmt, _ in laws)
+            unfold = "" if args.upto else ", ".join(own_ops)  # up to a sameness: no unfolding, to stay cheap
+            text += "".join(f'#law "{key}" "{law}" [{unfold}] : {stmt}\n' for _, law, stmt, _ in laws)
             (out / f"{slug}.{variant}.lean").write_text(text)
         plan.append({"family": key, "slug": slug, "roles": sorted(ops), "acting": sorted(acting),
+                     "sameness": [[S.kind, S.op.name] for S in same], "coherence": coherence,
                      "laws": [{"template": t, "law": l, "pair": p, "stmt": s} for t, l, s, p in laws]})
     (out / "plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1))
     print(f"{len(plan)} families, {sum(len(p['laws']) for p in plan)} laws, in {out}")
@@ -308,7 +414,7 @@ def run(args):
     plan = json.loads((work / "plan.json").read_text())
     results = []
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
-        futs = {pool.submit(run_one, args.project, work, p["slug"], args.timeout): p for p in plan}
+        futs = {pool.submit(run_one, args.project, work, p["slug"], args.timeout): p for p in plan if p["slug"]}
         for fut in concurrent.futures.as_completed(futs):
             r = fut.result()
             results.append(r)
@@ -349,7 +455,7 @@ def outcome(law):
 
 def report(args):
     work = Path(args.work)
-    plan = {p["slug"]: p for p in json.loads((work / "plan.json").read_text())}
+    plan = {p["slug"]: p for p in json.loads((work / "plan.json").read_text()) if p["slug"]}
     results = json.loads((work / "results.json").read_text())
     probes = json.loads(Path(args.probes).read_text())
     gaps = {r["family"]: [tuple(g) for g in r["gaps"]] for r in probes["interactions"]}
@@ -408,6 +514,64 @@ def report(args):
     print("\n".join(L[:12]))
 
 
+def sameness_report(args):
+    """What "up to isomorphism" can mean for each family, and how its laws fare up to it. For a setoid,
+    reflexivity, symmetry and transitivity hold by construction; for a type of samenesses (`Nonempty
+    (T x y)`), the table says which of `T.refl`, `T.symm`, `T.trans` the library declares, since
+    `exact?` does not build the terms `Nonempty` hides."""
+    work = Path(args.work)
+    plan = json.loads((work / "plan.json").read_text())
+    res = {r["slug"]: {l["law"]: l for l in r["laws"]} for r in json.loads((work / "results.json").read_text())}
+    names = set()
+    if args.dataset:
+        names = {json.loads(l)["name"] for l in open(Path(args.dataset) / "decls.jsonl")}
+    short = lambda n: n.replace("TauCeti.", "")
+    L = ["# Laws up to a sameness", "",
+         "For each family: what may say that two of its members are the same (a setoid, a `Prop`-valued",
+         "relation, a type `T` with `Nonempty (T x y)`), whether it is an equivalence compatible with the",
+         "family's operations (level 2), the laws no tactic proved as equations, stated up to it (level 1),",
+         "and the definitions giving isomorphisms between expressions in the family's operations",
+         "(coherence data). Outcomes: `present (lemma)`; `rfl`, `derived`, `simp`: proved, no lemma states it;",
+         "`open`: not proved (an agent's task, or false); `n/a`: does not elaborate for this candidate.", ""]
+    show = lambda g: ("n/a" if outcome(g) == "elab_error" else
+                      f"present ({short(g.get('via', '')).rsplit('.', 1)[-1]})" if outcome(g) == "present"
+                      else outcome(g)) if g else ""
+    none = []
+    for p in plan:
+        same, coh = p.get("sameness", []), p.get("coherence", [])
+        if not same and not coh:
+            none.append(short(p["family"]))
+            continue
+        got = res.get(p["slug"], {})
+        L += [f"## {short(p['family'])}", ""]
+        if same:
+            props = ["refl", "symm", "trans", "comp", "map", "comap"]
+            L += ["| Sameness | Kind | " + " | ".join(props) + " |", "|" + " --- |" * (len(props) + 2)]
+            for kind, decl in same:
+                label = decl.rsplit(".", 1)[-1]
+                cells = []
+                for pr in props:
+                    g = got.get(f"{label}:{pr}")
+                    if kind == "setoid" and pr in ("refl", "symm", "trans"):
+                        cells.append("by construction")
+                    elif kind == "type" and pr in ("refl", "symm", "trans"):
+                        cells.append(f"`{label}.{pr}`" if f"{decl}.{pr}" in names else ("none" if names else ""))
+                    else:
+                        cells.append(show(g) if g else "")
+                L.append(f"| `{short(decl)}` | {kind} | " + " | ".join(cells) + " |")
+            ups = [(l["law"], got.get(l["law"])) for l in p["laws"] if l["template"] == "up to"]
+            ups = [(n, g) for n, g in ups if g and outcome(g) != "elab_error"]
+            if ups:
+                L += ["", "Up to it: " + "; ".join(f"`{n}` {show(g)}" for n, g in ups) + "."]
+        if coh:
+            shown = ", ".join(f"`{short(c)}`" for c in coh[:8])
+            L += ["", f"Coherence isomorphisms: {shown}" + (f" and {len(coh) - 8} more." if len(coh) > 8 else ".")]
+        L.append("")
+    L += ["## No sameness found", "", ", ".join(none) + "." if none else "None.", ""]
+    Path(args.md).write_text("\n".join(L))
+    print(f"wrote {args.md}")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -419,6 +583,9 @@ def main():
     g.add_argument("--max-imports", type=int, default=60)
     g.add_argument("--only", help="the results.json of an earlier run: keep only its laws whose outcome is in --status")
     g.add_argument("--status", default="open")
+    g.add_argument("--upto", action="store_true",
+                   help="instead of the laws, write them up to each sameness found (level 1) and whether each "
+                        "sameness is a congruence (level 2); with --only, for the laws that outcome selects")
     r = sub.add_parser("run")
     r.add_argument("--project", required=True)
     r.add_argument("--work", required=True)
@@ -427,12 +594,16 @@ def main():
     m = sub.add_parser("merge", help="replace outcomes in --base's results.json with those of --update")
     m.add_argument("--base", required=True)
     m.add_argument("--update", required=True)
+    sm = sub.add_parser("sameness", help="report a --upto run")
+    sm.add_argument("--work", required=True)
+    sm.add_argument("--md", required=True)
+    sm.add_argument("--dataset", help="to check which refl, symm, trans a type of samenesses has")
     rp = sub.add_parser("report")
     rp.add_argument("--work", required=True)
     rp.add_argument("--probes", required=True)
     rp.add_argument("--md", required=True)
     args = p.parse_args()
-    {"generate": generate, "run": run, "merge": merge, "report": report}[args.cmd](args)
+    {"generate": generate, "run": run, "merge": merge, "report": report, "sameness": sameness_report}[args.cmd](args)
 
 
 if __name__ == "__main__":
