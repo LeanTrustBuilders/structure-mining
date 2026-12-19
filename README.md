@@ -1,0 +1,135 @@
+# structure-mining
+
+Families of definitions in a Lean library often carry a known mathematical structure: a category, a
+groupoid, a monoidal or copy-discard category, a pair `map`/`comap`, a closure operator. A structure
+is a short specification (a few operations, a few equations) with a body of theory about every model
+of it. Once a family is recognized as a model, the specification is a checklist for its API, and
+the theory is a source of lemmas and definitions.
+
+This repository holds the first step: `structure_probes.py` reads a dataset written by
+[trust-extract](https://github.com/LeanTrustBuilders/extractor) and lists the families of a library,
+the structure each seems to carry, and the gaps in their API. It needs no Lean and no agent.
+
+## The method
+
+1. **Inventory.** The families of objects and morphisms and the operations they already have, read
+   from the types of the declarations: bundled morphism types (`comp`, `id`), predicates on
+   functions closed under composition (`Measurable`), type formers (`map`, `pure`, `bind`), lattices
+   of substructures with `map` and `comap`, restriction systems (`restrict`, "locally").
+2. **Recognition.** Each family is matched against a catalogue of structures, with a dictionary from
+   structural roles (composition, tensor, copy, …) to the library's declarations.
+3. **Test.** Each axiom is stated in the family's own vocabulary. It is present (an existing lemma
+   closes it), missing (provable: a lemma to add), false (a counterexample, and the hypothesis that
+   restores it), or undecided.
+4. **Extraction.** Missing lemmas; simp sets oriented by the structure's coherence theorem; lemmas
+   for the maps between two families; missing definitions (deterministic morphisms, marginals);
+   theorems transferred from the abstract theory; parallel APIs unified; generalizations.
+5. **Triage.** Ranking by gaps, by how much the library uses the family, and by how much its proofs
+   reach into the definitions of its operations.
+
+Detection runs in tiers, each cheaper than the next: scripts over the dataset (tier 0, this
+repository), a metaprogram pass (tier 1), axiom statements tried with `rfl`, `simp` and `exact?`
+(tier 2), and agents for the top candidates only (tier 3).
+
+The same catalogue can serve when code is written. A roadmap declares the structure a family
+carries, a worker instantiates a standard API file for that structure, and the same file is the
+checklist of an audit.
+
+| Structure | Checklist | Example families |
+| --- | --- | --- |
+| category, groupoid | associativity, units; inverses | bundled morphism types, equivalences |
+| symmetric monoidal | functoriality of ⊗, naturality, pentagon, hexagons (Mac Lane coherence) | kernels with `∥ₖ`, linear maps with `TensorProduct.map` |
+| cartesian | `fst ∘ ⟨f, g⟩ = f`, uniqueness of pairing | `Measurable`, `Continuous` |
+| copy-discard, Markov | comonoid laws, compatibility with ⊗; discard natural | s-finite and Markov kernels |
+| additive with biproducts | bilinear composition, biproduct equations | linear maps, matrices |
+| dagger | involutive, reverses composition | matrices with `conjTranspose`, isogenies with their dual |
+| monad | monad laws, strength, commutativity (Fubini) | `Measure`, `PMF`, `Filter` |
+| Galois connection, indexed poset | `l a ≤ b ↔ a ≤ u b`; functoriality, Frobenius, Beck–Chevalley | `map` and `comap` of sets, filters, submodules, σ-algebras |
+| site and sheaf, nucleus | restriction, covers, gluing; inflationary, idempotent, meet-preserving | stopping times with localizing sequences, "locally" |
+
+## Use
+
+```
+python3 -I structure_probes.py --dataset DIR --out report.json --md report.md
+python3 -I structure_probes.py --self-test
+```
+
+Requires numpy and scipy (`requirements.txt`). `--scope all` includes upstream declarations, `--top N`
+sets the rows per summary section, and `--help` lists the thresholds of the parallel and leak probes.
+
+A dataset comes from the extractor (`lake env trust-extract extract --root <Prefix>`), or from a
+published one: Tau Ceti's review site publishes one several times a day, as the releases
+`dataset-<sha12>` of
+[TauCetiReviewSite](https://github.com/TauCetiProject/TauCetiReviewSite/releases).
+
+## Probes
+
+| Probe | Data | What it flags |
+| --- | --- | --- |
+| `names` | declaration names | namespaces whose definitions match a name signature (`comp`/`id`, `refl`/`symm`/`trans`, `map`/`comap`, `prodCongr`/`prodComm`/`prodAssoc`, `pure`/`bind`), with the conventional law names absent |
+| `shapes` | statement or signature facet | definitions classified by the shape of their type (comp, id, tensor, swap, associator, unitor, copy, discard, projection, pairing, inverse, for × and ⊕; map, comap), grouped by the head constant of the morphism type |
+| `interactions` | statement edges | pairs of operations the structure requires to interact (projection and pairing, swap and tensor, map and the composition of the acting morphisms, …) with no theorem mentioning both |
+| `instances` | statement and term edges | abstract classes already instantiated with a family's operations (`Category`, `Functor`, `GaloisConnection`, `Nucleus`, …) |
+| `leak` | term edges | theorems about a family whose proofs use constants of the operations' definitions that their statements do not mention |
+| `operators` | statement facet and edges | closure-like endomaps on sets or predicates (`locally`, `localization`, `closure`, …) with no theorem relating them to meets or to the order |
+| `parallel` | declaration names, meaning hashes | namespaces with similar name sets, the names most neighbours have and one lacks; equal statements under different names |
+| `docstrings` | docstring facet | structural keywords by namespace |
+| `ranking` | all | `(2·interaction gaps + 2·[category without instance] + ½·min(5, absent law names) + ½·min(5, parallel gaps)) · log₂(2 + users) · (1 + leak)` |
+
+Without the statement facet, the shape probes read the `signature` facet (`Name.{u} (x : α) … : β`,
+with the constants it names) and guess binder roles from the brackets. With neither, only `names`,
+`instances`, `parallel` and `docstrings` run. Facets are streamed, and only the rows of definitions
+and instances are kept. An endomorphism counts as an identity only if its name says so (`id`, `refl`,
+…), and the ranking keeps the families whose type is the project's own.
+
+## Results on Tau Ceti
+
+[`results/tauceti-7a603b6.md`](results/tauceti-7a603b6.md) is the report on Tau Ceti `7a603b6`
+(1,159,860 declarations, from TauCetiReviewSite's dataset, signature fallback; 1.5 minutes, 6.4 GB).
+
+| Surfaced | Count |
+| --- | --- |
+| families recognized by shape | 459, 364 of them keyed by a Tau Ceti type |
+| Tau Ceti families with a pair of operations no lemma relates | 114 (218 pairs: 164 `map`/`comap` functoriality, 45 groupoid laws, 9 monoidal, products, copy) |
+| families with composition and identity but no `Category`-style instance | 57 of 87 |
+| equal statements under different names | 338 groups, 828 declarations |
+| ranked candidates | 689, 42 of them scoring at least 20 |
+
+Checked against the dataset:
+
+- `Isogeny` has `comp`, `id` and `dual`, with `comp_assoc`, `id_comp`, `comp_id`, `dual_comp`,
+  `dual_dual` and `comp_dual`: a category with an involutive duality that reverses composition.
+  357 statements use these operations, and there is no `Category` instance and no `dual_id`.
+- `Comodule.Hom` has `prodLift`, `prodFst`, `prodSnd`, `prodInl`, `prodInr` and `prodDesc` with only
+  their `_apply` and `_toLinearMap` lemmas: none of the biproduct equations.
+- `Diffeology.DSmoothEquiv` has the groupoid laws, and `prodCongr`, `prodComm`, `prodAssoc` with no
+  lemma relating them to each other or to `trans` and `refl`.
+- `GradedExactEquiv`, `LinearHomotopyEquiv` and similar families have `refl`, `symm` and `trans` and
+  no groupoid laws. Their laws likely hold only up to isomorphism or homotopy, so the equalities may
+  be false: the structure to match is a bicategory. This is the "false" outcome of the test step.
+- Equal statements: `Fact (0 < 2π)`, `Fact (Nat.Prime 7)` and `finiteDimensional_of_finrank_eq_four`
+  are each proved in four namespaces.
+
+## Runs
+
+| Dataset | Declarations | Time | Memory |
+| --- | --- | --- | --- |
+| Tau Ceti `8befae0`, with the statement facet | 97,944 | 5 to 10 s | 0.7 GB |
+| Tau Ceti `8befae0`, without | 97,944 | 4 s | 0.5 GB |
+| LeanMachineLearning `d707a02` | 2,753 | 0.5 s | 0.07 GB |
+| Tau Ceti `7a603b6`, signature fallback | 1,159,860 | 1.5 min | 6.4 GB |
+
+## Known noise
+
+- Names are hints: law names differ between areas, so `names` overcounts absent laws. Interaction gaps
+  come from edges and weigh more in the ranking.
+- Shape classification reads pretty-printed text. Families written with an infix arrow are keyed by
+  their head constant when the dataset records it, and are left out of the ranking and the leak
+  probe otherwise.
+- Composition and identity of morphisms written with an infix arrow (`→ₗ[R]`, `≃ₐ[R]`, …) come from a
+  table in the script; an arrow missing from it shows as false `map`/`comap` gaps.
+- An interaction gap can be a lemma stated through a coercion or `ext`, which the edges do not see.
+- The dataset holds only the upstream declarations the project references, so an upstream instance
+  can be invisible.
+
+The probes read the dataset as the extractor writes it and add no facet to it.

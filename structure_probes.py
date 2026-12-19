@@ -1,0 +1,847 @@
+#!/usr/bin/env python3
+"""Tier 0 preselection probes for structure mining.
+
+Reads a trust-extract dataset (ltb-dataset/0 or /2) and lists candidate families of objects and
+morphisms, the structure they seem to carry, and the gaps in their API. No Lean and no agent: minutes
+on Tau Ceti. The output is a preselection for the later tiers (template tests, then agents), not
+verdicts. The method is in README.md.
+
+usage:
+  python3 -I structure_probes.py --dataset DIR --out FILE.json [--md FILE.md] [--scope project|all]
+                                 [--top N] [thresholds]
+  python3 -I structure_probes.py --self-test
+
+Probes (sections of the JSON output). Those marked (statement) need the dataset's `statement`
+facet (pretty-printed binder types and conclusions) and are skipped without it.
+  names         structural names per namespace matched against name signatures (category, groupoid,
+                map and comap, products of equivalences, monad), with the expected names absent
+  shapes        (statement) definitions classified by the shape of their type: comp, id, tensor,
+                swap, associator, copy, discard, projection, pairing, inverse (for × and ⊕), map
+                and comap; grouped into families by the head of the morphism type
+  instances     declarations whose statement mentions an abstract class (Category, Monad,
+                GaloisConnection, Nucleus, ...) and whose value uses a family's operations
+  interactions  (statement) pairs of operations that the detected structure requires to interact,
+                with the number of theorems whose statement mentions both; 0 is a gap
+  leak          (statement) theorems whose statement mentions a family's operations and whose proof
+                uses constants from the operations' own definitions that the statement does not
+                mention: the API does not abstract the implementation there
+  operators     (statement) closure-like operators on sets or predicates (locally, localization,
+                closure, ...) and how many theorems relate them to meets and to the order, the
+                interactions that the nucleus laws need
+  parallel      namespaces with similar sets of declaration names, the names most neighbours have
+                and a namespace lacks, and theorems with equal meaning hashes under different names
+  docstrings    structural keywords in docstrings, by namespace
+  ranking       families ranked by gaps, users and leak
+"""
+import argparse, collections, json, math, re, sys
+from pathlib import Path
+
+import numpy as np
+
+# --- catalogue: name signatures (hints, not evidence) --------------------------------------------
+
+NAME_SIGNATURES = {
+    "category": {"ops": {"comp", "id"},
+                 "laws": {"comp_assoc", "id_comp", "comp_id"}},
+    "groupoid": {"ops": {"refl", "symm", "trans"},
+                 "laws": {"symm_symm", "refl_trans", "trans_refl", "trans_assoc", "self_trans_symm",
+                          "symm_trans_self", "refl_symm"}},
+    "map and comap": {"ops": {"map", "comap"},
+                      "laws": {"map_id", "map_comp", "comap_id", "comap_comp", "gc_map_comap",
+                               "map_le_iff_le_comap", "map_comap_le", "le_comap_map", "map_mono",
+                               "comap_mono", "map_sup", "comap_inf", "map_iSup", "comap_iInf",
+                               "map_bot", "comap_top"}},
+    "functorial map": {"ops": {"map"}, "laws": {"map_id", "map_comp"}},
+    "products of equivalences": {"ops": {"prodCongr", "prodComm", "prodAssoc"},
+                                 "laws": {"prodCongr_apply", "prodComm_apply", "prodAssoc_apply",
+                                          "prodComm_symm", "prodCongr_symm", "punitProd", "prodPUnit",
+                                          "sumCongr", "sumComm", "sumAssoc", "prodSumDistrib",
+                                          "sumProdDistrib"}},
+    "monad": {"ops": {"pure", "bind"}, "laws": {"pure_bind", "bind_pure", "bind_bind", "map_pure",
+                                                 "bind_pure_comp", "join"}},
+}
+
+# --- catalogue: abstract classes whose instances count as an existing match ----------------------
+
+CLASSES = ["CategoryTheory.Category", "CategoryTheory.CategoryStruct", "CategoryTheory.LargeCategory",
+           "CategoryTheory.SmallCategory", "CategoryTheory.Groupoid", "CategoryTheory.MonoidalCategory",
+           "CategoryTheory.SymmetricCategory", "CategoryTheory.CartesianMonoidalCategory",
+           "CategoryTheory.CopyDiscardCategory", "CategoryTheory.MarkovCategory",
+           "CategoryTheory.Preadditive", "CategoryTheory.MonoidalClosed", "CategoryTheory.Functor",
+           "CategoryTheory.Adjunction", "CategoryTheory.Monad", "CategoryTheory.GrothendieckTopology",
+           "Monad", "LawfulMonad", "Functor", "LawfulFunctor", "GaloisConnection", "GaloisInsertion",
+           "GaloisCoinsertion", "ClosureOperator", "Nucleus", "TopCat.LocalPredicate",
+           "TopCat.PrelocalPredicate"]
+# kinds of declaration that count as an existing match: an instance of a class; a definition building a
+# functor, an adjunction, ... (structures); any statement of a Galois connection (a Prop)
+PROP_STRUCTURES = {"GaloisConnection", "GaloisInsertion", "GaloisCoinsertion"}
+DATA_STRUCTURES = {"CategoryTheory.Functor", "CategoryTheory.Adjunction", "CategoryTheory.Monad",
+                   "CategoryTheory.GrothendieckTopology", "ClosureOperator", "Nucleus",
+                   "TopCat.LocalPredicate", "TopCat.PrelocalPredicate"}
+
+
+def match_kinds(cname):
+    if cname in PROP_STRUCTURES:
+        return ("theorem", "definition", "instance")
+    if cname in DATA_STRUCTURES:
+        return ("definition", "instance")
+    return ("instance",)
+
+# --- catalogue: interactions a structure requires (role pairs) -----------------------------------
+
+REQUIRED_PAIRS = ([("comp", "id"), ("inverse", "comp"), ("inverse", "id"), ("copy", "comp"),
+                   ("discard", "comp"), ("copy", "discard"), ("copy", "swap×"), ("copy", "tensor×"),
+                   ("discard", "tensor×"), ("projection", "pairing"), ("pairing", "comp")]
+                  + [(r + c, s) for c in "×⊕" for r, s in (("tensor", "comp"), ("tensor", "id"))]
+                  + [(r + c, "tensor" + c) for c in "×⊕" for r in ("swap", "associator", "unitor")])
+MAP_PAIRS = [("map", "act.comp"), ("map", "act.id"), ("comap", "act.comp"), ("comap", "act.id"),
+             ("map", "comap")]
+
+# composition and identity of the morphisms written with an infix arrow (upstream, so never classified)
+INFIX_HOMS = {"→": ("Function.comp", "id"), "⟶": ("CategoryTheory.CategoryStruct.comp", "CategoryTheory.CategoryStruct.id"),
+              "→ₗ[·]": ("LinearMap.comp", "LinearMap.id"), "→L[·]": ("ContinuousLinearMap.comp", "ContinuousLinearMap.id"),
+              "→*": ("MonoidHom.comp", "MonoidHom.id"), "→+": ("AddMonoidHom.comp", "AddMonoidHom.id"),
+              "→+*": ("RingHom.comp", "RingHom.id"), "→ₐ[·]": ("AlgHom.comp", "AlgHom.id"),
+              "→ₐc[·]": ("BialgHom.comp", "BialgHom.id"), "→ₗc[·]": ("Coalgebra.Hom.comp", "Coalgebra.Hom.id"),
+              "→ₜ*": ("ContinuousMonoidHom.comp", "ContinuousMonoidHom.id"),
+              "≃": ("Equiv.trans", "Equiv.refl"), "≃ₗ[·]": ("LinearEquiv.trans", "LinearEquiv.refl"),
+              "≃ᵐ": ("MeasurableEquiv.trans", "MeasurableEquiv.refl"), "≃ₜ": ("Homeomorph.trans", "Homeomorph.refl"),
+              "≃*": ("MulEquiv.trans", "MulEquiv.refl"), "≃+*": ("RingEquiv.trans", "RingEquiv.refl"),
+              "≃+": ("AddEquiv.trans", "AddEquiv.refl"), "≃ₐ[·]": ("AlgEquiv.trans", "AlgEquiv.refl"),
+              "≃L[·]": ("ContinuousLinearEquiv.trans", "ContinuousLinearEquiv.refl"),
+              "≃ₗᵢ[·]": ("LinearIsometryEquiv.trans", "LinearIsometryEquiv.refl"),
+              "→ₗᵢ[·]": ("LinearIsometry.comp", "LinearIsometry.id"), "≃o": ("OrderIso.trans", "OrderIso.refl"),
+              "→o": ("OrderHom.comp", "OrderHom.id"), "↪": ("Function.Embedding.trans", "Function.Embedding.refl"),
+              "≃ₜ*": ("ContinuousMulEquiv.trans", "ContinuousMulEquiv.refl"),
+              "→ₙ*": ("MulHom.comp", "MulHom.id"), "→+[·]": ("DistribMulActionHom.comp", "DistribMulActionHom.id"),
+              "→ᵃ[·]": ("AffineMap.comp", "AffineMap.id")}
+# an endomorphism with object arguments only is an identity only if it is named like one: otherwise
+# every `foo R M : M →ₗ[R] M` would be one
+ID_HINT = re.compile(r"^(id|refl|rfl|one|identity)$|^(id|refl)[A-Z_]|_id$|Id$")
+OPERATOR_HINT = re.compile(r"^(locally|localization|localize|closure|interior|hull|saturation|"
+                           r"sheafif|stableInterior)", re.I)
+MEET_CONSTS = ["Inter.inter", "And", "Min.min", "Lattice.inf", "SemilatticeInf.inf", "Set.inter"]
+ORDER_CONSTS = ["HasSubset.Subset", "LE.le", "Set.Subset"]
+DOC_KEYWORDS = re.compile(r"\b(categor(?:y|ies|ical)|functor(?:ial)?|natural (?:transformation|in)|"
+                          r"adjoint|adjunction|Galois connection|monad|Kleisli|monoidal|coherence|"
+                          r"sheaf|sheaves|presheaf|site|glu(?:e|ing)|locali[sz](?:e|ation|ing)|"
+                          r"stable under|restriction|copy-discard|Markov categor\w*|groupoid)\b", re.I)
+AUX = re.compile(r"(^_|\._|\.(match_|proof_|eq_\d|eq_def|sizeOf_spec|injEq|noConfusion|rec|recOn|"
+                 r"casesOn|below|brecOn|ibelow|binductionOn|ctorIdx)(\b|_|$))")
+
+
+def parse():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--dataset", help="an ltb-dataset directory made by trust-extract")
+    p.add_argument("--out", help="JSON output")
+    p.add_argument("--md", help="markdown summary (default: printed)")
+    p.add_argument("--scope", choices=["project", "all"], default="project",
+                   help="families from the project's declarations only (default) or from all")
+    p.add_argument("--top", type=int, default=20, help="rows per section in the summary")
+    p.add_argument("--min-ns-decls", type=int, default=6, help="parallel: least declarations per namespace")
+    p.add_argument("--max-df", type=int, default=200, help="parallel: drop names in more namespaces than this")
+    p.add_argument("--min-jaccard", type=float, default=0.35, help="parallel: least similarity of neighbours")
+    p.add_argument("--min-shared", type=int, default=4, help="parallel: least shared names of neighbours")
+    p.add_argument("--generic-degree", type=int, default=3000,
+                   help="leak: constants used by more proofs than this are generic, never leaks")
+    p.add_argument("--self-test", action="store_true")
+    return p.parse_args()
+
+
+# --- dataset --------------------------------------------------------------------------------------
+
+class Dataset:
+    def __init__(self, path):
+        self.path = Path(path)
+        self.meta = json.loads((self.path / "meta.json").read_text())
+        decls = [json.loads(line) for line in open(self.path / "decls.jsonl")]
+        n = max(d["id"] for d in decls) + 1
+        self.n = n
+        self.name, self.kind, self.scope = [""] * n, [""] * n, [""] * n
+        self.package, self.meaning = [""] * n, [""] * n
+        for d in decls:
+            i = d["id"]
+            self.name[i], self.kind[i], self.scope[i] = d["name"], d["kind"], d["scope"]
+            self.package[i], self.meaning[i] = d.get("package", ""), d.get("hashes", {}).get("meaning", "")
+        self.id = {nm: i for i, nm in enumerate(self.name) if nm}
+        self._edges = {}
+        facets = {f["name"]: f["file"] for f in self.meta.get("facets", [])}
+        self.facet_files = facets
+
+    def facet(self, name, keep=None):
+        """The facet's rows by declaration, only those whose declaration `keep` accepts; streamed, so
+        that a large facet (a gigabyte of signatures) is never held whole."""
+        if name not in self.facet_files:
+            return None
+        out = {}
+        for line in open(self.path / self.facet_files[name]):
+            # the row starts with its declaration: skip a row before parsing it when possible
+            if keep is not None:
+                m = re.match(r'\{"decl":"((?:[^"\\]|\\.)*)"', line)
+                if m and not keep(json.loads(f'"{m.group(1)}"')):
+                    continue
+            r = json.loads(line)
+            if keep is None or keep(r["decl"]):
+                out[r["decl"]] = r
+        return out
+
+    def edges(self, which):
+        """CSR of out-edges and in-edges for `statement`, `term` or `meaning`."""
+        if which not in self._edges:
+            files = {e["name"]: e["file"] for e in self.meta["edges"]}
+            a = np.fromfile(self.path / files[which], dtype="<i4").reshape(-1, 2)
+            out = self._csr(a[:, 0], a[:, 1])
+            inn = self._csr(a[:, 1], a[:, 0])
+            self._edges[which] = (out, inn)
+        return self._edges[which]
+
+    def _csr(self, src, dst):
+        order = np.argsort(src, kind="stable")
+        s, d = src[order], dst[order]
+        return np.searchsorted(s, np.arange(self.n + 1)), d
+
+    def out(self, which, i):
+        (ptr, idx), _ = self.edges(which)
+        return idx[ptr[i]:ptr[i + 1]]
+
+    def into(self, which, i):
+        _, (ptr, idx) = self.edges(which)
+        return idx[ptr[i]:ptr[i + 1]]
+
+    def in_degree(self, which):
+        _, (ptr, _) = self.edges(which)
+        return np.diff(ptr)
+
+    def in_scope(self, i, scope):
+        return bool(self.name[i]) and (scope == "all" or self.scope[i] == "project") and not AUX.search(self.name[i])
+
+
+def ns_of(name):
+    return name.rsplit(".", 1)[0] if "." in name else ""
+
+
+def last(name):
+    return name.rsplit(".", 1)[-1]
+
+
+# --- pretty-printed types -------------------------------------------------------------------------
+
+OPEN, CLOSE = "([{⟨⦃", ")]}⟩⦄"
+ARROWS = re.compile(r"[→≃↪⇒⟶]")
+
+
+def is_infix(tok):
+    return bool(tok) and tok[0] not in "([{⟨⦃" and bool(ARROWS.search(tok))
+UNIT = re.compile(r"^P?Unit(\.\{.*\})?$")
+
+
+def tokens(s):
+    """Top-level tokens of a pretty-printed type, brackets kept whole."""
+    out, depth, cur = [], 0, ""
+    for c in s:
+        if c in OPEN:
+            depth += 1
+        elif c in CLOSE:
+            depth -= 1
+        if c.isspace() and depth == 0:
+            if cur:
+                out.append(cur)
+            cur = ""
+        else:
+            cur += c
+    if cur:
+        out.append(cur)
+    return out
+
+
+def strip(s):
+    s = " ".join(s.split())
+    while s.startswith("(") and s.endswith(")"):
+        depth = 0
+        for k, c in enumerate(s):
+            depth += c in OPEN
+            depth -= c in CLOSE
+            if depth == 0 and k < len(s) - 1:
+                return s
+        s = s[1:-1].strip()
+    return s
+
+
+def spans(s):
+    """(start, end) of the top-level tokens of `s`, brackets kept whole, as `tokens` cuts them."""
+    out, depth, start = [], 0, None
+    for k, c in enumerate(s):
+        if c in OPEN:
+            depth += 1
+        elif c in CLOSE:
+            depth -= 1
+        if c.isspace() and depth == 0:
+            if start is not None:
+                out.append((start, k))
+            start = None
+        elif start is None:
+            start = k
+    if start is not None:
+        out.append((start, len(s)))
+    return out
+
+
+def statement_from_signature(rec):
+    """A statement record (`binders`, `conclusion`, `conclusionHead`) rebuilt from a `signature` row,
+    `Name.{u} (x : α) {y : β} [C α] : γ`, for datasets made without the statement facet. Roles are
+    guessed from the brackets: `[…]` an instance, a binder of type `Type …` or `Sort …` a type, any
+    other a variable (hypotheses included). The conclusion's head constant comes from the row's
+    `refs`, when it has them."""
+    text = rec.get("text", "")
+    sp = spans(text)
+    binders, k = [], 1  # past the name
+    while k < len(sp) and text[sp[k][0]] in "({[⦃":
+        tok = text[sp[k][0]:sp[k][1]]
+        inner = tok[1:-1].strip()
+        t = tokens(inner)
+        colon = t.index(":") if ":" in t else None
+        if tok[0] == "[":
+            name, ty = (t[0], " ".join(t[colon + 1:])) if colon == 1 else ("", inner)
+            binders.append({"name": name, "type": ty, "explicit": False, "role": "instance"})
+        elif colon is not None:
+            ty = " ".join(t[colon + 1:])
+            role = "type" if ty.startswith(("Type", "Sort")) else "variable"
+            for name in t[:colon]:
+                binders.append({"name": name, "type": ty, "explicit": tok[0] == "(", "role": role})
+        k += 1
+    if k >= len(sp) or text[sp[k][0]:sp[k][1]] != ":" or k + 1 >= len(sp):
+        return None
+    c0 = sp[k + 1][0]
+    concl = text[c0:]
+    rec_out = {"binders": binders, "conclusion": " ".join(concl.split())}
+    # the head token as printed, then the constant a reference at its position names
+    t = tokens(strip(concl))
+    raw = next((tok for j, tok in enumerate(t) if 0 < j < len(t) - 1 and is_infix(tok)), t[0] if t else "")
+    pos = text.find(raw.lstrip("(").split(" ")[0], c0) if raw else -1
+    if pos >= 0:
+        hits = [r for r in rec.get("refs", []) if pos <= r[0] < pos + len(raw)]
+        if hits:
+            rec_out["conclusionHead"] = min(hits)[2]
+    return rec_out
+
+
+def head_args(s):
+    """(head, args) of a type: `Kernel α (β × γ)` -> ('Kernel', ['α', 'β × γ']); infix arrows and
+    equivalences give (operator, [source, target]); a plain function type gives ('→', [dom, cod])."""
+    s = strip(s)
+    if not s or s.startswith(("∀", "fun", "{", "[", "Type", "Sort", "Prop")):
+        return None, []
+    t = tokens(s)
+    for k, tok in enumerate(t):
+        if 0 < k < len(t) - 1 and is_infix(tok):
+            op = "→" if tok == "→" else re.sub(r"\[[^\]]*\]", "[·]", tok)
+            return op, [strip(" ".join(t[:k])), strip(" ".join(t[k + 1:]))]
+    if t[0][0] in OPEN:  # `(F.obj X) …` names no family
+        return None, []
+    return t[0], [strip(a) for a in t[1:]]
+
+
+def split_conn(s, conn):
+    """`a × b` -> (a, b) for the connective `×` or `⊕`, splitting at the first top-level one."""
+    t = tokens(strip(s))
+    if conn in t:
+        k = t.index(conn)
+        return strip(" ".join(t[:k])), strip(" ".join(t[k + 1:]))
+    return None
+
+
+def endpoints(ty):
+    h, a = head_args(ty)
+    if h is None or len(a) < 2:
+        return None
+    return h, a[-2], a[-1], a[:-2]
+
+
+def classify(rec):
+    """Roles of a definition from its statement record: a list of (role, details)."""
+    binders = rec.get("binders", [])
+    concl = rec.get("conclusion", "")
+    explicit = [b for b in binders if b.get("explicit") and b.get("role") == "variable"]
+    e = endpoints(concl)
+    roles = []
+    # map and comap: (f : X ⟶ Y) (A : L … X) : L … Y
+    hc, ac = head_args(concl)
+    if hc is not None and ac:
+        for A in explicit:
+            hA, aA = head_args(A["type"])
+            if hA != hc or len(aA) != len(ac) or hA == "→":
+                continue
+            diff = [k for k in range(len(ac)) if aA[k] != ac[k]]
+            if len(diff) != 1:
+                continue
+            x, y = aA[diff[0]], ac[diff[0]]
+            for f in explicit:
+                ef = endpoints(f["type"])
+                if f is A or ef is None or ef[0] == hA:
+                    continue
+                if (ef[1], ef[2]) == (x, y):
+                    roles.append(("map", {"acting": ef[0], "family": hc, "acting_head": f.get("head")}))
+                elif (ef[1], ef[2]) == (y, x):
+                    roles.append(("comap", {"acting": ef[0], "family": hc, "acting_head": f.get("head")}))
+        if roles:
+            return roles
+    if e is None:
+        return roles
+    H, src, tgt, _ = e
+    homs = [b for b in explicit if (endpoints(b["type"]) or (None,))[0] == H]
+    others = [b for b in explicit if b not in homs]
+    objects_only = all(b["name"] and (b["name"] in src or b["name"] in tgt) for b in others)
+    if not homs and objects_only:
+        if src == tgt:
+            roles.append(("id", {}))
+        for conn in ("×", "⊕"):
+            ps, pt = split_conn(src, conn), split_conn(tgt, conn)
+            if ps and pt and ps == (pt[1], pt[0]):
+                roles.append(("swap" + conn, {}))
+            if conn == "×" and pt and pt == (src, src):
+                roles.append(("copy", {}))
+            if conn == "⊕" and ps and ps == (tgt, tgt):
+                roles.append(("codiagonal", {}))
+            if ps and tgt in ps and conn == "×":
+                roles.append(("projection", {}))
+            if pt and src in pt and conn == "⊕":
+                roles.append(("injection", {}))
+            if ps and pt:
+                l1 = split_conn(ps[0], conn)
+                r2 = split_conn(pt[1], conn)
+                if l1 and r2 and (l1[0], l1[1], ps[1]) == (pt[0], r2[0], r2[1]):
+                    roles.append(("associator" + conn, {}))
+            for side in (ps, pt):
+                if side and (UNIT.match(side[0]) or UNIT.match(side[1])):
+                    other = tgt if side is ps else src
+                    if other in side:
+                        roles.append(("unitor" + conn, {}))
+        if UNIT.match(tgt) and not UNIT.match(src):
+            roles.append(("discard", {}))
+    if len(homs) == 1 and objects_only:
+        _, s1, t1, _ = endpoints(homs[0]["type"])
+        if (s1, t1) == (tgt, src) and s1 != t1:
+            roles.append(("inverse", {}))
+    if len(homs) == 2 and objects_only:
+        (_, s1, t1, _), (_, s2, t2, _) = (endpoints(b["type"]) for b in homs)
+        if (t2 == s1 and (s2, t1) == (src, tgt)) or (t1 == s2 and (s1, t2) == (src, tgt)):
+            roles.append(("comp", {}))
+        for conn in ("×", "⊕"):
+            if split_conn(src, conn) == (s1, s2) and split_conn(tgt, conn) == (t1, t2):
+                roles.append(("tensor" + conn, {}))
+        if s1 == s2 == src and split_conn(tgt, "×") == (t1, t2):
+            roles.append(("pairing", {}))
+        if t1 == t2 == tgt and split_conn(src, "⊕") == (s1, s2):
+            roles.append(("copairing", {}))
+    return roles
+
+
+def resolve(head, ns, ids):
+    """Constant named by a printed head inside namespace `ns`, if the dataset has it."""
+    if head is None or is_infix(head):
+        return head
+    parts = ns.split(".") if ns else []
+    for k in range(len(parts), -1, -1):
+        cand = ".".join(parts[:k] + [head])
+        if cand in ids:
+            return cand
+    return head
+
+
+# --- probes ---------------------------------------------------------------------------------------
+
+def probe_names(ds, args):
+    suffixes, defs = collections.defaultdict(set), collections.defaultdict(set)
+    for i in range(ds.n):
+        if ds.in_scope(i, args.scope) and "." in ds.name[i]:
+            suffixes[ns_of(ds.name[i])].add(last(ds.name[i]))
+            if ds.kind[i] == "definition":
+                defs[ns_of(ds.name[i])].add(last(ds.name[i]))
+    rows = []
+    for ns, suf in suffixes.items():
+        for sig, spec in NAME_SIGNATURES.items():
+            # operations are definitions: `refl`, `symm`, `trans` theorems make a relation, not a groupoid
+            if not spec["ops"] <= defs[ns]:
+                continue
+            laws = spec["laws"] & suf
+            rows.append({"namespace": ns, "signature": sig, "laws_present": sorted(laws),
+                         "laws_absent": sorted(spec["laws"] - suf)})
+    rows.sort(key=lambda r: (-len(r["laws_absent"]), r["namespace"]))
+    return rows, suffixes
+
+
+def probe_shapes(ds, args, stmt):
+    fam = collections.defaultdict(lambda: collections.defaultdict(list))
+    maps = []
+    for name, rec in stmt.items():
+        i = ds.id.get(name)
+        if i is None or ds.kind[i] != "definition" or not ds.in_scope(i, args.scope):
+            continue
+        for role, info in classify(rec):
+            if role == "id" and not ID_HINT.search(last(name)):
+                continue
+            if role in ("map", "comap"):
+                # format 2 records the head constants (`conclusionHead`, binders' `head`): exact keys
+                key = rec.get("conclusionHead") or resolve(info["family"], ns_of(name), ds.id)
+                act = info.get("acting_head") or resolve(info["acting"], ns_of(name), ds.id)
+                fam[key][role].append(name)
+                maps.append({"decl": name, "role": role, "family": key, "acting": act})
+            else:
+                e = endpoints(rec["conclusion"])
+                fam[rec.get("conclusionHead") or resolve(e[0], ns_of(name), ds.id)][role].append(name)
+    out = []
+    for key, roles in fam.items():
+        acting = sorted({m["acting"] for m in maps if m["family"] == key})
+        out.append({"family": key, "roles": {r: sorted(v) for r, v in sorted(roles.items())},
+                    "acting": acting})
+    out.sort(key=lambda r: (-len(r["roles"]), r["family"]))
+    return out
+
+
+def theorem_users(ds, ids):
+    """Theorems whose statement mentions any of `ids`."""
+    s = set()
+    for i in ids:
+        s.update(int(j) for j in ds.into("statement", i) if ds.kind[j] == "theorem")
+    return s
+
+
+def probe_interactions(ds, shapes):
+    fams = {f["family"]: f for f in shapes}
+    rows = []
+    for f in shapes:
+        roles = {r: {ds.id[d] for d in decls if d in ds.id} for r, decls in f["roles"].items()}
+        pairs = list(REQUIRED_PAIRS)
+        if f["acting"]:
+            for act in f["acting"]:
+                # the acting morphisms' composition and identity: by name, then by shape for a named family
+                cn, iname = INFIX_HOMS.get(act, (act + ".comp", act + ".id"))
+                comp = {ds.id[c] for c in (cn, act + ".trans") if c in ds.id}
+                idd = {ds.id[c] for c in (iname, act + ".refl") if c in ds.id}
+                if act in ds.id and act in fams:
+                    comp |= {ds.id[d] for d in fams[act]["roles"].get("comp", []) if d in ds.id}
+                    idd |= {ds.id[d] for d in fams[act]["roles"].get("id", []) if d in ds.id}
+                roles.setdefault("act.comp", set()).update(comp)
+                roles.setdefault("act.id", set()).update(idd)
+            pairs += MAP_PAIRS
+        users = {r: theorem_users(ds, ids) for r, ids in roles.items() if ids}
+        cells = []
+        for a, b in pairs:
+            if a in users and b in users:
+                cells.append({"pair": [a, b], "theorems": len(users[a] & users[b])})
+        if cells:
+            rows.append({"family": f["family"], "cells": cells,
+                         "gaps": [c["pair"] for c in cells if c["theorems"] == 0]})
+    rows.sort(key=lambda r: (-len(r["gaps"]), r["family"]))
+    return rows
+
+
+def probe_leak(ds, shapes, args):
+    generic = ds.in_degree("term") > args.generic_degree
+    rows = []
+    for f in shapes:
+        if f["family"] not in ds.id:  # infix heads (`→ₗ[·]`, `⟶`) gather unrelated families
+            continue
+        ops = {ds.id[d] for decls in f["roles"].values() for d in decls if d in ds.id}
+        own = tuple({f["family"] + "."} | {ns_of(ds.name[o]) + "." for o in ops})
+        impl = set()
+        for o in ops:
+            impl.update(int(j) for j in ds.out("term", o))
+        impl -= ops
+        # implementation = definitions and theorems the operations are built from, outside the family's
+        # own API; instances, classes and structures are typing glue, not implementation
+        impl = {j for j in impl if not generic[j] and ds.package[j] not in ("lean4", "batteries")
+                and ds.kind[j] in ("definition", "theorem") and not AUX.search(ds.name[j])
+                and not ds.name[j].startswith(own)}
+        thms = theorem_users(ds, ops)
+        leaked = collections.Counter()
+        leaky = 0
+        for t in thms:
+            extra = (set(int(j) for j in ds.out("term", t)) & impl) - set(int(j) for j in ds.out("statement", t))
+            if extra:
+                leaky += 1
+                leaked.update(extra)
+        if thms:
+            rows.append({"family": f["family"], "theorems": len(thms), "leaky": leaky,
+                         "leak": round(leaky / len(thms), 3),
+                         "leaked": [[ds.name[j], c] for j, c in leaked.most_common(8)]})
+    rows.sort(key=lambda r: (-r["leaky"], r["family"]))
+    return rows
+
+
+def heads_class(cname, concl):
+    """Whether a conclusion is an instance of `cname` itself, not a statement that merely mentions it."""
+    toks = tokens(strip(concl))
+    if not toks:
+        return False
+    return (re.sub(r"\.\{[^}]*\}$", "", toks[0]).split(".")[-1] == cname.split(".")[-1]
+            or (cname == "CategoryTheory.Functor" and "⥤" in toks)
+            or (cname == "CategoryTheory.Adjunction" and "⊣" in toks))
+
+
+def probe_instances(ds, families, stmt=None):
+    """families: key -> set of operation ids. Returns key -> [[class, decl], ...]. With the statement
+    facet, the class must head the declaration's conclusion."""
+    owner = collections.defaultdict(set)
+    for key, ops in families.items():
+        for o in ops:
+            owner[o].add(key)
+    found = collections.defaultdict(set)
+    for cname in CLASSES:
+        c = ds.id.get(cname)
+        if c is None:
+            continue
+        for d in ds.into("statement", c):
+            if ds.kind[int(d)] not in match_kinds(cname):  # a theorem about a category is no instance
+                continue
+            if stmt is not None and ds.name[int(d)] in stmt and not heads_class(cname, stmt[ds.name[int(d)]].get("conclusion", "")):
+                continue
+            for o in ds.out("term", int(d)):
+                for key in owner.get(int(o), ()):
+                    found[key].add((cname, ds.name[int(d)]))
+    return {k: sorted(map(list, v)) for k, v in found.items()}
+
+
+def probe_operators(ds, stmt, args):
+    meet = {ds.id[c] for c in MEET_CONSTS if c in ds.id}
+    order = {ds.id[c] for c in ORDER_CONSTS if c in ds.id}
+    rows = []
+    for name in stmt:
+        i = ds.id.get(name)
+        if i is None or ds.kind[i] != "definition" or not ds.in_scope(i, args.scope):
+            continue
+        if not OPERATOR_HINT.match(last(name)):
+            continue
+        # an operator maps a set or predicate to one of the same type, possibly curried (`Locally p … : Prop`)
+        rec = stmt[name]
+        types = [strip(b["type"]) for b in rec.get("binders", []) if b.get("explicit") and b.get("role") == "variable"]
+        concl = strip(rec.get("conclusion", ""))
+        if not (concl in types or (concl == "Prop" and any(t.endswith("→ Prop") for t in types))):
+            continue
+        thms = [int(t) for t in ds.into("statement", i) if ds.kind[int(t)] == "theorem"]
+        with_meet = sum(1 for t in thms if meet & set(int(j) for j in ds.out("statement", t)))
+        with_order = sum(1 for t in thms if order & set(int(j) for j in ds.out("statement", t)))
+        rows.append({"operator": name, "theorems": len(thms), "with_meet": with_meet,
+                     "with_order": with_order,
+                     "gaps": [g for g, c in (("meet", with_meet), ("order", with_order)) if c == 0]})
+    rows.sort(key=lambda r: (-len(r["gaps"]), -r["theorems"], r["operator"]))
+    return rows
+
+
+def probe_parallel(ds, suffixes, args):
+    from scipy import sparse
+    nss = [ns for ns, s in suffixes.items() if len(s) >= args.min_ns_decls]
+    df = collections.Counter(s for ns in nss for s in suffixes[ns])
+    vocab = {s: k for k, s in enumerate(s for s, c in df.items() if 2 <= c <= args.max_df)}
+    rows_i, cols_i = [], []
+    for r, ns in enumerate(nss):
+        for s in suffixes[ns]:
+            if s in vocab:
+                rows_i.append(r)
+                cols_i.append(vocab[s])
+    m = sparse.csr_matrix((np.ones(len(rows_i), dtype=np.int32), (rows_i, cols_i)), shape=(len(nss), len(vocab)))
+    sizes = np.asarray(m.sum(axis=1)).ravel()
+    inter = (m @ m.T).tocoo()
+    neigh = collections.defaultdict(list)
+    for a, b, c in zip(inter.row, inter.col, inter.data):
+        if a < b and c >= args.min_shared:
+            j = c / (sizes[a] + sizes[b] - c)
+            if j >= args.min_jaccard:
+                neigh[a].append((j, b))
+                neigh[b].append((j, a))
+    out = []
+    for a, nb in neigh.items():
+        nb.sort(reverse=True)
+        nb = nb[:8]
+        if len(nb) < 3:
+            continue
+        cnt = collections.Counter(s for _, b in nb for s in suffixes[nss[b]] if s in vocab)
+        need = max(3, math.ceil(2 * len(nb) / 3))
+        gaps = sorted(s for s, c in cnt.items() if c >= need and s not in suffixes[nss[a]])
+        if gaps:
+            out.append({"namespace": nss[a], "neighbours": [[nss[b], round(float(j), 2)] for j, b in nb[:5]],
+                        "absent": gaps})
+    out.sort(key=lambda r: (-len(r["absent"]), r["namespace"]))
+    groups = collections.defaultdict(list)
+    for i in range(ds.n):
+        if (ds.kind[i] == "theorem" and ds.meaning[i] and ds.in_scope(i, args.scope)
+                and not last(ds.name[i]).startswith("inst")):  # Prop-class instances repeat by design
+            groups[ds.meaning[i]].append(ds.name[i])
+    dups = sorted((sorted(v) for v in groups.values()
+                   if len(v) > 1 and len({ns_of(x) for x in v}) > 1), key=lambda v: (-len(v), v))
+    return out, dups
+
+
+def probe_docstrings(ds, args):
+    doc = ds.facet("docstring", keep=lambda n: (i := ds.id.get(n)) is not None and ds.in_scope(i, args.scope)) or {}
+    by_ns = collections.defaultdict(collections.Counter)
+    for name, rec in doc.items():
+        i = ds.id.get(name)
+        if i is None or not ds.in_scope(i, args.scope):
+            continue
+        for m in DOC_KEYWORDS.finditer(rec.get("text", "")):
+            by_ns[ns_of(name)][m.group(1).lower()] += 1
+    rows = [{"namespace": ns, "keywords": dict(c.most_common(6)), "total": sum(c.values())}
+            for ns, c in by_ns.items()]
+    rows.sort(key=lambda r: (-r["total"], r["namespace"]))
+    return rows
+
+
+def rank(ds, shapes, inter, leak, inst, names, parallel, args_scope="project"):
+    """score = (2 · interaction gaps + 2 · [category without instance] + ½ · min(5, absent law names)
+                + ½ · min(5, names absent among parallel namespaces)) · log₂(2 + users) · (1 + leak).
+    Interaction gaps come from edges and weigh more than name hints."""
+    by_inter = {r["family"]: r for r in inter}
+    by_leak = {r["family"]: r for r in leak}
+    rows = []
+    for f in shapes:
+        key = f["family"]
+        if key not in ds.id:  # infix heads gather unrelated families
+            continue
+        if ds.scope[ds.id[key]] != "project" and args_scope == "project":
+            continue  # an upstream family: its own composition and identity are upstream, unclassified
+        ops = {ds.id[d] for v in f["roles"].values() for d in v if d in ds.id}
+        users = len({int(j) for o in ops for j in ds.into("statement", o)})
+        gaps = len(by_inter.get(key, {}).get("gaps", []))
+        no_inst = int("comp" in f["roles"] and "id" in f["roles"] and key not in inst)
+        lk = by_leak.get(key, {}).get("leak", 0.0)
+        score = 2 * (gaps + no_inst) * math.log2(2 + users) * (1 + lk)
+        if score > 0:
+            rows.append({"family": key, "kind": "shape", "score": round(score, 2), "roles": sorted(f["roles"]),
+                         "gaps": by_inter.get(key, {}).get("gaps", []), "instance_absent": bool(no_inst),
+                         "users": users, "leak": lk})
+    pgaps = {r["namespace"]: len(r["absent"]) for r in parallel}
+    for r in names:
+        ns = r["namespace"]
+        members = [i for i in (ds.id.get(f"{ns}.{s}") for s in NAME_SIGNATURES[r["signature"]]["ops"]) if i is not None]
+        users = len({int(j) for o in members for j in ds.into("statement", o)})
+        gaps = (min(5, len(r["laws_absent"])) + min(5, pgaps.get(ns, 0))) / 2
+        no_inst = int(r["signature"] == "category" and ns not in inst)
+        score = (gaps + 2 * no_inst) * math.log2(2 + users)
+        if score > 0:
+            rows.append({"family": ns, "kind": "names:" + r["signature"], "score": round(score, 2),
+                         "gaps": r["laws_absent"], "parallel_absent": pgaps.get(ns, 0),
+                         "instance_absent": bool(no_inst), "users": users})
+    rows.sort(key=lambda r: -r["score"])
+    return rows
+
+
+# --- report ---------------------------------------------------------------------------------------
+
+def markdown(res, top):
+    L = [f"# Structure probes: {res['meta']['library']} {res['meta']['commit']}", "",
+         f"Scope `{res['meta']['scope']}`; statement facet: {res['meta']['statement_facet']}.", ""]
+
+    def table(title, header, rows):
+        L.extend([f"## {title}", "", "| " + " | ".join(header) + " |", "|" + " --- |" * len(header)])
+        L.extend("| " + " | ".join(str(c).replace("|", "\\|") for c in row) + " |" for row in rows[:top])
+        L.append("")
+
+    table("Ranking", ["family", "kind", "score", "gaps", "no instance", "users"],
+          [[r["family"], r["kind"], r["score"], ", ".join("–".join(g) if isinstance(g, list) else g
+                                                         for g in r["gaps"]) or "", r["instance_absent"],
+            r["users"]] for r in res["ranking"]])
+    table("Families by shape", ["family", "roles", "acting"],
+          [[f["family"], ", ".join(f"{r}: {len(v)}" for r, v in f["roles"].items()), ", ".join(f["acting"])]
+           for f in res.get("shapes", [])])
+    table("Interaction gaps", ["family", "pairs with no theorem"],
+          [[r["family"], ", ".join("–".join(g) for g in r["gaps"])] for r in res.get("interactions", []) if r["gaps"]])
+    table("Leak", ["family", "theorems", "leaky", "most leaked"],
+          [[r["family"], r["theorems"], r["leaky"], ", ".join(f"{n} ({c})" for n, c in r["leaked"][:4])]
+           for r in res.get("leak", [])])
+    table("Name signatures", ["namespace", "signature", "absent"],
+          [[r["namespace"], r["signature"], ", ".join(r["laws_absent"])] for r in res["names"]])
+    table("Existing instances", ["family", "class: declaration"],
+          [[k, "; ".join(f"{c}: {d}" for c, d in v[:3])] for k, v in sorted(res["instances"].items())])
+    table("Operators", ["operator", "theorems", "with meet", "with order"],
+          [[r["operator"], r["theorems"], r["with_meet"], r["with_order"]] for r in res.get("operators", [])])
+    table("Parallel namespaces", ["namespace", "absent", "neighbours"],
+          [[r["namespace"], ", ".join(r["absent"][:8]), ", ".join(n for n, _ in r["neighbours"][:3])]
+           for r in res["parallel"]])
+    table("Equal statements under different names", ["names"], [[", ".join(v[:4])] for v in res["duplicates"]])
+    table("Docstring keywords", ["namespace", "keywords"],
+          [[r["namespace"], ", ".join(f"{k} {c}" for k, c in r["keywords"].items())] for r in res["docstrings"]])
+    return "\n".join(L)
+
+
+def run(args):
+    ds = Dataset(args.dataset)
+    # only definitions and instances are classified; theorems are read through the edges
+    wanted = lambda n: (i := ds.id.get(n)) is not None and ds.kind[i] in ("definition", "instance")
+    stmt, source = ds.facet("statement", keep=wanted), "statement"
+    if stmt is None and "signature" in ds.facet_files:
+        sig = ds.facet("signature", keep=wanted)
+        stmt = {n: r for n, r in ((n, statement_from_signature(r)) for n, r in sig.items()) if r}
+        source = "signature (fallback: binder roles guessed)"
+    lib = ds.meta["library"]
+    res = {"meta": {"library": lib.get("package"), "commit": lib.get("commit", "")[:7], "scope": args.scope,
+                    "statement_facet": source if stmt is not None else False, "decls": ds.n}}
+    names, suffixes = probe_names(ds, args)
+    res["names"] = names
+    fam_ops = {}
+    for r in names:
+        fam_ops.setdefault(r["namespace"], set()).update(i for i in (ds.id.get(f"{r['namespace']}.{s}")
+                                                         for s in NAME_SIGNATURES[r["signature"]]["ops"]) if i is not None)
+    shapes = []
+    if stmt is not None:
+        shapes = probe_shapes(ds, args, stmt)
+        res["shapes"] = shapes
+        for f in shapes:
+            fam_ops.setdefault(f["family"], set()).update(ds.id[d] for v in f["roles"].values() for d in v if d in ds.id)
+        res["interactions"] = probe_interactions(ds, shapes)
+        res["leak"] = probe_leak(ds, shapes, args)
+        res["operators"] = probe_operators(ds, stmt, args)
+    res["instances"] = probe_instances(ds, fam_ops, stmt)
+    res["parallel"], res["duplicates"] = probe_parallel(ds, suffixes, args)
+    res["docstrings"] = probe_docstrings(ds, args)
+    res["ranking"] = rank(ds, shapes, res.get("interactions", []), res.get("leak", []), res["instances"],
+                          names, res["parallel"], args.scope)
+    return res
+
+
+def self_test():
+    def roles(binders, concl):
+        return sorted(r for r, _ in classify({"binders": [
+            {"explicit": True, "role": "variable", "name": n, "type": t} for n, t in binders],
+            "conclusion": concl}))
+    assert head_args("Kernel α (β × γ)") == ("Kernel", ["α", "β × γ"])
+    assert head_args("E →L[𝕜] F") == ("→L[·]", ["E", "F"])
+    assert head_args("α × β ≃ᵐ β × α") == ("≃ᵐ", ["α × β", "β × α"])
+    assert roles([("g", "Isogeny W₂ W₃"), ("f", "Isogeny W₁ W₂")], "Isogeny W₁ W₃") == ["comp"]
+    assert roles([], "Kernel α α") == ["id"]
+    assert roles([("κ", "Kernel α β"), ("η", "Kernel γ δ")], "Kernel (α × γ) (β × δ)") == ["tensor×"]
+    assert roles([], "Kernel α (α × α)") == ["copy"]
+    assert roles([], "Kernel α Unit") == ["discard"]
+    assert roles([], "Kernel (α × β) (β × α)") == ["swap×"]
+    assert roles([], "(α × β) × γ ≃ᵐ α × β × γ") == ["associator×"]
+    assert roles([("e", "α ≃ β")], "β ≃ α") == ["inverse"]
+    assert roles([("f", "Comodule.Hom R C M N"), ("A", "Subcomodule R C M")], "Subcomodule R C N") == ["map"]
+    assert roles([("m", "α → β"), ("F", "Filter β")], "Filter α") == ["comap"]
+    assert roles([("κ", "Kernel α β"), ("η", "Kernel α γ")], "Kernel α (β × γ)") == ["pairing"]
+    sig = {"text": "TauCeti.Isogeny.comp.{u_1} {F : Type u_1} [Field F] {W₁ W₂ W₃ : WeierstrassCurve.Affine F}\n"
+                   "  (ψ : TauCeti.Isogeny W₂ W₃) (φ : TauCeti.Isogeny W₁ W₂) : TauCeti.Isogeny W₁ W₃",
+           "refs": [[131, 146, "TauCeti.Isogeny"]]}
+    sig["refs"] = [[sig["text"].rindex("TauCeti.Isogeny"), sig["text"].rindex("TauCeti.Isogeny") + 15, "TauCeti.Isogeny"]]
+    r = statement_from_signature(sig)
+    assert [b["name"] for b in r["binders"] if b["explicit"]] == ["ψ", "φ"], r
+    assert r["conclusionHead"] == "TauCeti.Isogeny" and classify(r) == [("comp", {})], r
+    print("self-test passed")
+
+
+def main():
+    args = parse()
+    if args.self_test:
+        return self_test()
+    if not args.dataset or not args.out:
+        sys.exit("--dataset and --out are required")
+    res = run(args)
+    Path(args.out).write_text(json.dumps(res, ensure_ascii=False, indent=1))
+    md = markdown(res, args.top)
+    if args.md:
+        Path(args.md).write_text(md)
+    else:
+        print(md)
+
+
+if __name__ == "__main__":
+    main()
