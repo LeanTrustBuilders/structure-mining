@@ -181,29 +181,40 @@ rebuild: the families named inside it or around it (`Isogeny.Hom` next to `Isoge
 theorems stating its composition or identity together with the morphisms of a Mathlib category
 (`ComoduleCat.ofHom_comp`, `dgClosedHom_comp`).
 
-On Tau Ceti `7a603b6`, the top 40 families gave 220 laws
-([`results/tier2-tauceti-7a603b6.md`](results/tier2-tauceti-7a603b6.md)):
+On Tau Ceti `7a603b6`, the top 40 families gave 197 laws
+([`results/tier2-tauceti-7a603b6.md`](results/tier2-tauceti-7a603b6.md)). The laws of the
+preadditive and biproduct blocks are stated only for the 4 families with an additive instance on
+their morphisms; elsewhere a `+` would elaborate with the missing instance closed over.
 
 | Outcome | Laws |
 | --- | --- |
-| a lemma states it | 31 |
-| no lemma; `exact?` proves it from an extensionality lemma or by unfolding | 70 |
+| a lemma states it | 34 |
+| no lemma; `exact?` proves it from an extensionality lemma or by unfolding | 60 |
 | no lemma; `ext <;> simp` proves it | 14 |
-| no lemma; `simp` proves it once an operation is unfolded | 3 |
-| not proved by these tactics | 46 |
-| does not apply (no order on the family, or a binder the generator got wrong) | 56 |
+| no lemma; `rfl` proves it | 8 |
+| no lemma; `simp` proves it once an operation is unfolded | 4 |
+| no lemma; `simp` then `abel` proves it | 1 |
+| not proved by these tactics | 58 |
+| does not apply (no order on the family, or a binder the generator got wrong) | 18 |
 
-So 87 laws that no lemma states are proved, in 28 of the 40 families; among them `dual_id` for
-isogenies and the unit laws of `dgCompZero`. Of the 81 tier 0 gaps these templates test, 80 have a
-law that no lemma states.
+So 87 laws that no lemma states are proved, in 27 of the 40 families: among them the unit and zero
+laws of `dgCompZero`, associativity of linear homotopy equivalences (which `ext <;> simp` leaves at
+`add_assoc`), and the product and biproduct laws of comodule morphisms. Of the 87 tier 0 gaps these
+templates test, 86 have a law that no lemma states.
 
-Most of the 46 laws not proved are false as equalities and hold up to isomorphism: the groupoid
+The laws are the templates' axioms only, so the derived entries (`inv_inv`, `dual_id`, `lift_comp`)
+are no longer checked: they follow from the axioms, and an agent instantiating the template gets
+them. Before the laws came from the templates, a table in `tier2.py` stated 220 laws; of the 135
+laws both versions state, 128 have the same outcome, 6 more are proved by `rfl`, and one more is
+proved (that associativity, by the `abel` step).
+
+Most of the 58 laws not proved are false as equalities and hold up to isomorphism: the groupoid
 laws of equivalences of categories (`GradedExactEquiv`, `ExactEquiv`) and of homotopy equivalences,
 composition of cospans (by pushouts), and `comap id = X` for group extensions whose `comap` builds a
-new twisted product. `dual ∘ φ = id` for isogenies is false (it is multiplication by the degree).
-At least one is true and beyond the tactics: associativity of `dgCompZero`, whose proof needs the
-degree equations of `dgComp_assoc`. For these families the template to match is a bicategory, or a
-category up to isomorphism, not a category.
+new twisted product. Some are true and beyond the tactics: associativity of `dgCompZero`, whose proof
+needs the degree equations of `dgComp_assoc`, and the extensionality laws of comodule morphisms
+(`hom_ext`, `hom_ext'`) and their biproduct identity, which the pilot proved in a few lines each.
+For the families of the first kind the template to match is `Sameness`, or a bicategory.
 
 ### Up to a sameness
 

@@ -384,11 +384,28 @@ def sameness_of(ds, recs, key, candidates):
 
 # --- generate --------------------------------------------------------------------------------------
 
-def laws_in(section, notations, laws, tokens, upto):
-    """The laws every notation of which `notations` defines: (template, name, statement, roles)."""
+# the blocks whose laws add or subtract morphisms
+ADDITIVE_BLOCKS = {"preadditive", "biproducts"}
+ADDITIVE = {"Add", "Zero", "AddMonoid", "AddCommMonoid", "AddGroup", "AddCommGroup", "AddZeroClass", "Module"}
+
+
+def additive(ds, key):
+    """Whether an instance gives the morphisms of the family `key` an addition. Without one, a law
+    with `+` would elaborate with the missing instance closed over, and look open."""
+    cls = {ds.id[c] for c in ADDITIVE if c in ds.id}
+    for i in ds.into("statement", ds.id[key]):
+        i = int(i)
+        if ds.kind[i] == "instance" and cls & {int(j) for j in ds.out("statement", i)}:
+            return True
+    return False
+
+
+def laws_in(section, notations, laws, tokens, upto, skip=()):
+    """The laws every notation of which `notations` defines, outside the blocks `skip`: (template,
+    name, statement, roles)."""
     out, seen = [], set()
     for template, block, name, stmt in laws:
-        if (name, stmt) in seen:  # the category laws appear in several templates
+        if (name, stmt) in seen or block in skip:  # the category laws appear in several templates
             continue
         seen.add((name, stmt))
         used = {t for t in tokens if uses(stmt, t)}
@@ -451,10 +468,11 @@ def generate(args):
         same, coherence = sameness_of(ds, recs, key, candidates[key])
         # one section per context, its notations, and the laws it can state
         contexts = [("morphisms", morphism_notations(ops))] + action_contexts(ops, acting)
+        skip = () if key in ds.id and additive(ds, key) else ADDITIVE_BLOCKS
         sections = []
         for section, notations in contexts:
             if not args.upto:
-                sections.append((section, notations, laws_in(section, notations, laws, tokens, False)))
+                sections.append((section, notations, laws_in(section, notations, laws, tokens, False, skip)))
                 continue
             token = "≈ₜ" if section == "morphisms" else "≋ₜ"
             for S in same + [Sameness("iso")]:
