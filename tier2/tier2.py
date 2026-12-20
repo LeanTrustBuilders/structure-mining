@@ -39,6 +39,9 @@ TEMPLATES = HERE.parent / "templates" / "StructureTemplates"
 NOTATION = re.compile(r'^local (?:notation|infixr|infixl|infix|postfix|prefix)(?::\S+)?\s+"([^"]+)"')
 AXIOM = re.compile(r"^(?:@\[[^\]]*\]\s*)?axiom\s+(\S+)(.*)$")
 HYP = {"=", "≈ₜ", "≋ₜ", "≤", "↔"}
+# a binder named like a hypothesis (`hp : Stableₜ p`, `hS`, `h₁`) is a premise whatever its type; a bare
+# `h` is often a morphism (`comp_assoc (h g f)`)
+HYP_NAME = re.compile(r"^h[A-Za-z0-9₀-₉][\w₀-₉']*$")
 
 # the role each notation stands for, in the family's own morphisms and along an action
 ROLE = {"⊚": "comp", "𝟙ₜ": "id", "⁻¹ₜ": "inverse", "dualₜ": "inverse", "mapₜ": "map", "comapₜ": "comap",
@@ -141,10 +144,11 @@ def axiom_statement(decl):
         if ":" in t:
             c = t.index(":")
             ty = " ".join(t[c + 1:])
-            if HYP & set(sp.tokens(ty)):
-                hyps.append(ty)
+            names = t[:c]
+            if HYP & set(sp.tokens(ty)) or all(HYP_NAME.match(n) for n in names):
+                hyps += [ty] * len(names)
             else:
-                variables += t[:c]
+                variables += names
         k += 1
     if k >= len(sp_) or decl[sp_[k][0]:sp_[k][1]] != ":":
         return None
@@ -449,16 +453,18 @@ def laws_in(section, notations, laws, tokens, upto, skip=(), kinds=("axiom", "en
     run, only where they all hold): the entries follow from the axioms, so `inv_comp_cancel_left` is
     not asked of a dual that is not an inverse, nor `map_mono` of fibres with no order."""
     out, seen = [], set()
+    # the axiom blocks stated here, by template: an entry follows from the axioms of its own template
+    # (Functor's `duality` entries need its faithful functor, not Category's duality)
     blocks = collections.defaultdict(set)
-    for _, block, name, stmt, kind in laws:
+    for template, block, name, stmt, kind in laws:
         if kind == "axiom" and block not in skip and {t for t in tokens if uses(stmt, t)} <= set(notations) \
                 and upto == ("≈ₜ" in stmt or "≋ₜ" in stmt):
-            blocks[block].add(name)
-    stated = {b for b, names in blocks.items() if applies is None or names <= applies}
+            blocks[template, block].add(name)
+    stated = {tb for tb, names in blocks.items() if applies is None or names <= applies}
     for template, block, name, stmt, kind in laws:
         if (name, stmt) in seen or block in skip or kind not in kinds:  # the category laws appear twice
             continue
-        if kind == "entry" and not any(same_block(block, b) for b in stated):
+        if kind == "entry" and not any(t == template and same_block(block, b) for t, b in stated):
             continue
         seen.add((name, stmt))
         used = {t for t in tokens if uses(stmt, t)}

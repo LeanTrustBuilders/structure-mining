@@ -21,7 +21,8 @@ composition is additive, like the degree-zero morphisms of a DG category).
    A composition in diagrammatic order fits too: `local notation:80 g:81 " ⊚ " f:80 => f.trans g`.
    Declare the variables before the notations that name them: a local notation can name a section
    variable declared above it (`variable (R)`, then `local notation "Homₜ" => DGHom R 0`), not one
-   declared below it.
+   declared below it. In a `variable` line, write the type out (`variable {f : DGHom R 0 X Y}`, not
+   `{f : Homₜ X Y}`): there such a notation elaborates to `sorry`, with no error at that line.
 3. **Axioms.** Replace each `axiom` of an axiom block by a theorem of the family with the same name
    and binders, proved for its operations. The derived proofs pass arguments to the axioms by
    name (`id_comp (f := e)`), so an extra explicit argument of the family's theorems (a ring `R`)

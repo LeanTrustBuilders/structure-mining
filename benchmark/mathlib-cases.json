@@ -92,6 +92,19 @@
    }
   },
   {
+   "structure": "Symmetric monoidal",
+   "case": "equivalences of types (Monoidal example)",
+   "expect": {
+    "family": "Equiv",
+    "roles": [
+     "tensor×",
+     "associator×",
+     "swap×",
+     "unitor×"
+    ]
+   }
+  },
+  {
    "structure": "Two monoidal structures",
    "case": "equivalences with × and ⊕",
    "expect": {
@@ -319,6 +332,14 @@
    "case": "matching families on presieves",
    "expect": {
     "restriction": "CategoryTheory.Presieve.FamilyOfElements.restrict"
+   }
+  },
+  {
+   "structure": "Site and sheaf",
+   "case": "measurable covers (Sheaf example)",
+   "expect": {
+    "restriction": "MeasureTheory.Measure.restrict",
+    "locality": true
    }
   },
   {

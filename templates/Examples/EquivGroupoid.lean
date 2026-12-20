@@ -9,7 +9,7 @@ Mathlib's lemmas, the duality and preadditive blocks are dropped, and every othe
 template's, unchanged.
 -/
 
-namespace StructureTemplateExample.Equiv
+namespace StructureTemplate.Examples.EquivGroupoid
 
 open CategoryTheory
 
@@ -222,4 +222,4 @@ an instance, like `toCategory`. -/
     inv_comp := fun f => comp_inv_self (f := f)
     comp_inv := fun f => inv_comp_self (f := f) }
 
-end StructureTemplateExample.Equiv
+end StructureTemplate.Examples.EquivGroupoid

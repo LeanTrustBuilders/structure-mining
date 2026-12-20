@@ -19,7 +19,8 @@ reciprocity.
    `local notation "𝟙ₜ" => MonoidHom.id`, `local notation "Fibₜ" => Subgroup`,
    `local notation "mapₜ" => fun f a => Subgroup.map f a`, and so on. Declare the variables before
    the notations that name them: a local notation can name a section variable declared above it,
-   not one declared below it.
+   not one declared below it. In a `variable` line, write the type out rather than use such a
+   notation: there it elaborates to `sorry`, with no error at that line.
 3. **Axioms.** Replace each `axiom` of an axiom block by a theorem of the family with the same name
    and binders, proved for its operations. The derived proofs pass arguments to the axioms by name
    (`map_comp (g := g) (f := f)`), so an extra explicit argument of the family's theorems does not

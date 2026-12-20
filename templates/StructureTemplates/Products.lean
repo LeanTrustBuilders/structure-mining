@@ -18,6 +18,8 @@ the product is also the coproduct, as in additive families).
    `local notation "fstₜ" => TauCeti.Comodule.prodFst`, `local notation "liftₜ" =>
    TauCeti.Comodule.prodLift`, and so on. Declare the variables before the notations that name
    them: a local notation can name a section variable declared above it, not one declared below it.
+   In a `variable` line, write the type out rather than use such a notation: there it elaborates to
+   `sorry`, with no error at that line.
    Inside the family's namespace a name resolves there first: `Prod` alone would be
    `TauCeti.Comodule.Prod`, hence `_root_.Prod`.
 3. **Axioms.** Replace each `axiom` of an axiom block by a theorem of the family with the same name

@@ -2,3 +2,15 @@ import StructureTemplates.Category
 import StructureTemplates.Action
 import StructureTemplates.Products
 import StructureTemplates.Sameness
+import StructureTemplates.Monoidal
+import StructureTemplates.CopyDiscard
+import StructureTemplates.Closed
+import StructureTemplates.Monad
+import StructureTemplates.Functor
+import StructureTemplates.Universal
+import StructureTemplates.Graded
+import StructureTemplates.Pairing
+import StructureTemplates.Graphoid
+import StructureTemplates.Sheaf
+import StructureTemplates.Nucleus
+import StructureTemplates.Germ

@@ -27,7 +27,9 @@ part of this template.
    `local infix:50 " ≋ₜ " => fun a b =>
      (TauCeti.TopologicalGroupExtension.continuousEquivSetoid _ _).r a b`.
    Declare the variables before the notations that name them: a local notation can name a section
-   variable declared above it, not one declared below it. Inside the family's namespace a name
+   variable declared above it, not one declared below it. In a `variable` line, write the type out
+   rather than use such a notation: there it elaborates to `sorry`, with no error at that line.
+   Inside the family's namespace a name
    resolves there first: write `_root_.Quotient` when the namespace has its own `Quotient`.
 3. **Axioms.** Replace each `axiom` of an axiom block by a theorem of the family with the same name
    and binders. For a sameness given as a setoid, reflexivity, symmetry and transitivity are its

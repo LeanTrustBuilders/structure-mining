@@ -52,12 +52,24 @@ checklist of an audit.
 `templates/StructureTemplates/` holds one Lean file per structure, for writing a family's API by
 instantiating it rather than inventing it:
 
-| Template | Laws a family proves | Derived, with proofs |
-| --- | --- | --- |
-| `Category`: category, groupoid block, duality block, preadditive block | 9 | 58 theorems, 9 definitions (`Mono`, `Epi`, `IsIso`, the `Category`, `Groupoid` and `Preadditive` structures, the dual as a functor, composition as an additive map) |
-| `Action`: `map` and `comap` along morphisms, Galois connection block, Frobenius block | 6 | 28 theorems, `mapEquiv` |
-| `Products`: binary products, coproducts on the same objects, biproducts | 18 | 38 theorems, 7 definitions (`prodMap`, `swap`, `diag`, the associator, …) |
-| `Sameness`: laws up to a sameness, on morphisms and on an action | 18 | 25 theorems, 13 definitions (the quotient category and groupoid, functoriality on the classes) |
+| Template | Blocks | Laws | Derived | Mathlib instantiation (`templates/Examples/`) |
+| --- | --- | --- | --- | --- |
+| `Category` | category, groupoid, duality, preadditive | 9 | 58 theorems, 9 definitions | `EquivGroupoid`: `Equiv` |
+| `Action` | `map` and `comap` along morphisms, Galois connection, Frobenius | 6 | 28 theorems, 1 definition | |
+| `Products` | products, coproducts on the same objects, biproducts | 18 | 38 theorems, 7 definitions | |
+| `Sameness` | morphisms, inverses and an action up to a sameness | 18 | 25 theorems, 13 definitions | |
+| `Monoidal` | monoidal, symmetric, a distributor between two monoidal structures | 26 | 51 theorems, 5 definitions | `EquivProdSum`: `Equiv` with `prodCongr`, `sumCongr`, `prodSumDistrib` |
+| `CopyDiscard` | copy-discard, Markov | 27 | 43 theorems, 10 definitions | `MarkovKernels`: Mathlib's `Stoch` |
+| `Closed` | tensor of morphisms, currying | 9 | 24 theorems, 7 definitions | `LinearMapClosed`: `TensorProduct.curry` and `lift` on `ModuleCat ℚ` |
+| `Monad` | monad and Kleisli category, `map`, `join`, commutative | 6 | 26 theorems, 5 definitions | `PMFMonad`: `PMF` |
+| `Functor` | functor, faithful, groupoid, duality | 16 | 17 theorems, 3 definitions | `KernelDeterministic`: `Kernel.deterministic` on `MeasCat` |
+| `Universal` | free object (`of`, `lift`), quotient or localization | 14 | 22 theorems, 9 definitions | `FreeGroupUniversal`: `FreeGroup`, `G ⧸ K` |
+| `Graded` | grading by a monoid, order, best grade | 8 | 26 theorems, 7 definitions | `LipschitzGraded`: `LipschitzWith`; `OpNormGraded`: `‖f‖₊` |
+| `Pairing` | dagger, pairing, nondegeneracy, adjoints, symmetry, alternation | 17 | 82 theorems, 14 definitions | `InnerProductAdjoint`: `LinearMap.adjoint` |
+| `Graphoid` | symmetry and decomposition, triviality, weak union and contraction, intersection | 6 | 17 theorems | `CondIndepGraphoid`: `CondIndep`, the first two blocks |
+| `Sheaf` | action of a meet-semilattice, covers, separation, gluing, transitivity | 7 | 37 theorems, 9 definitions | `MeasurableCoverSheaf`: indicators and countable measurable covers |
+| `Nucleus` | inflationary and monotone, meets, stability, idempotence | 6 | 27 theorems, 5 definitions | `ProbabilityLocally`: `ProbabilityTheory.Locally` |
+| `Germ` | action, a filter stable under pullback, transitivity | 4 | 42 theorems, 12 definitions | `IndicatorGerm`: indicators along `l.smallSets`, whose germs are `Filter.Germ` |
 
 Each file has three kinds of blocks:
 
@@ -77,12 +89,21 @@ notations that name them; use what the family already has (a Mathlib category, i
 isomorphism) instead of the template's `Mono`, `Epi`, `IsIso`; state on the nose what holds on the
 nose; prove a sameness defined by an invariant through that invariant; let `map` and `comap` act
 along different morphisms when they do.
-[`templates/Examples/EquivGroupoid.lean`](templates/Examples/EquivGroupoid.lean) does it for
-Mathlib's `Equiv`: five notation lines and five one-line axioms (`Equiv.trans_assoc`,
-`Equiv.trans_refl`, …), then the template's derived part, verbatim.
+The examples do it for a Mathlib case each: the signature points at Mathlib's definitions, the axioms
+are theorems proved from Mathlib's lemmas, and the derived part follows, verbatim or nearly. They
+check that the axioms are the right ones: `toMonoidalCategory`, `toCopyDiscardCategory`,
+`toMarkovCategory`, `toFunctor`, `toAdjunction`, `toNucleus` build Mathlib's structures from them,
+and `IndicatorGerm` proves the template's germs to be `Filter.Germ`. They also found what Mathlib
+lacks: `PMF.join`; `Filter`'s `bind_pure` and `bind_bind` outside its `LawfulMonad` instance;
+`Kernel.deterministic_id`; weak union, contraction and the σ-algebra form of triviality for
+`CondIndep`; a least Lipschitz constant. In a `variable` line, a local notation that names a section
+variable elaborates to `sorry` with no error there: instantiations write such types out.
 
 The templates build against the Mathlib of Tau Ceti `7a603b6` (`lakefile.toml`); CI builds them and
-the example. The laws of tier 2 are the axioms of these templates.
+the examples. The laws of tier 2 are the axioms of these templates; it states a law for a family
+only where it can point the law's notations at the family's operations, so for now the laws of the
+templates `Category`, `Action`, `Products` and `Sameness`. An API entry is stated with the axioms
+of its own template.
 
 ## Use
 

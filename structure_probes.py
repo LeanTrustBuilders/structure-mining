@@ -778,7 +778,10 @@ def check_cases(cases_path, report_path):
         elif "instance" in e:
             verdict, got = ("✓" if e["instance"] in inst else "✗"), ""
         else:
-            verdict, got = ("✓" if e["restriction"] in restr else "✗"), ""
+            rows_ = [r for r in res.get("gluing", []) if r["restriction"] == e["restriction"]]
+            ok = bool(rows_) and (not e.get("locality") or any(r["locality"] or r["gluing"] for r in rows_))
+            got = ", ".join(x for r in rows_ for x in (r["locality"] + r["gluing"])[:2]) if e.get("locality") else ""
+            verdict = "✓" if ok else "✗"
         found[verdict] += 1
         what = ", ".join(f"{k}: {v}" if not isinstance(v, list) else f"{k}: {', '.join(v)}" for k, v in e.items()
                          if k not in ("note", "tier"))
@@ -1049,21 +1052,33 @@ def gluing_kind(rec, r):
     hyps = [b["type"] for b in rec.get("binders", []) if b.get("role") != "instance"]
     concl = strip(rec.get("conclusion", ""))
     named = re.compile(r"(?<![\w'])" + re.escape(r) + r"(?![\w'])")
+    if not COVER.search(" ".join(hyps + [concl])):
+        return None
+    # as an iff: a property on the whole cover iff on every piece (`aestronglyMeasurable_iUnion_iff`)
+    t = tokens(concl)
+    if "↔" in t:
+        k = t.index("↔")
+        sides = [strip(" ".join(t[:k])), strip(" ".join(t[k + 1:]))]
+        if any(sd.startswith("∀") and named.search(sd) for sd in sides) and all(named.search(sd) for sd in sides):
+            return "locality"
     pieces = [h for h in hyps if strip(h).startswith("∀") and named.search(h)]
-    if not pieces or not COVER.search(" ".join(hyps + [concl])):
+    if not pieces:
         return None
     if concl.startswith("∃"):
         return "gluing"
     return None if named.search(concl) else "locality"
 
 
-def probe_gluing(ds, shapes, args):
+def probe_gluing(ds, shapes, args, actions=()):
     """For the restrictions along an order (`comap` along `≤` or `⊆`, a presheaf on a poset): theorems
     with a hypothesis about every restriction of an element to the pieces of a cover (`∀ i, P (x.restrict
     (h i))`, the cover `⨆ i, U i = U`) and a conclusion about the element itself: locality (`P x`,
     `x = y`) or gluing (`∃ x, …`). A presheaf with both is a sheaf candidate."""
     restr = {d: f["family"] for f in shapes for d in f["roles"].get("comap", [])
              if d in ds.id and f.get("along", {}).get(d) in ORDER_RELS}
+    # and the actions of sets (`Measure.restrict`, `Set.indicator`): restriction to a piece
+    restr.update({r["decl"]: r.get("on", "") for r in actions
+                  if head_args(r.get("acting", ""))[0] in ("Set", "Finset", "TopologicalSpace.Opens") and r["decl"] in ds.id})
     cand = collections.defaultdict(set)
     for d in restr:
         for t in ds.into("statement", ds.id[d]):
@@ -1267,8 +1282,8 @@ def run(args):
         res["interactions"] = probe_interactions(ds, shapes)
         res["leak"] = probe_leak(ds, shapes, args)
         res["operators"] = probe_operators(ds, stmt, args)
-        res["gluing"] = probe_gluing(ds, shapes, args)
         res["patterns"] = probe_patterns(ds, stmt, shapes, args)
+        res["gluing"] = probe_gluing(ds, shapes, args, res["patterns"].get("action", []))
     res["inline"] = probe_inline(ds, shapes, args)
     res["instances"] = probe_instances(ds, fam_ops, stmt)
     res["parallel"], res["duplicates"] = probe_parallel(ds, suffixes, args)
@@ -1315,6 +1330,7 @@ def self_test():
     assert gluing_kind(rec([cover, "∀ (i j : ι), (s i).restrict ⋯ = (s j).restrict ⋯"],
                            "∃ x, ∀ (i : ι), x.restrict ⋯ = s i"), "restrict") == "gluing"
     assert gluing_kind(rec(["∀ (i : ι), P (x.restrict ⋯)"], "P x"), "restrict") is None
+    assert gluing_kind(rec([], "P (μ.restrict (⋃ i, s i)) ↔ ∀ (i : ι), P (μ.restrict (s i))"), "restrict") == "locality"
     assert predicate_domain("{R S : Type u} → [inst : CommRing R] → (R →+* S) → Prop") == "R →+* S"
     sig = {"text": "TauCeti.Isogeny.comp.{u_1} {F : Type u_1} [Field F] {W₁ W₂ W₃ : WeierstrassCurve.Affine F}\n"
                    "  (ψ : TauCeti.Isogeny W₂ W₃) (φ : TauCeti.Isogeny W₁ W₂) : TauCeti.Isogeny W₁ W₃",

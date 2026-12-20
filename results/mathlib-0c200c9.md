@@ -107,25 +107,25 @@ Scope `project`; statement facet: statement.
 | definition | family | sites | modules | lemmas reached by unfolding it (def/defeq sites) |
 | --- | --- | --- | --- | --- |
 | Module.Basis.span |  | 30 | 19 | Module.Basis.coe_mk (15/0), Submodule.map_top (14/0), Submodule.map_span (13/0), Submodule.range_subtype (12/0) |
-| AlgHom.comp | AlgHom | 28 | 19 | AlgHom.toRingHom_injective (0/8), IsScalarTower.of_algebraMap_eq' (0/2), IsLocalization.ringHom_ext (0/2), Ideal.ResidueField.ringHom_ext (0/1) |
-| Polynomial.map | Polynomial | 27 | 20 | AlgHom.comp_algebraMap (0/3), Ideal.map_map (0/3), RingHom.comp_apply (0/2), Polynomial.isLocalization (0/2) |
+| AlgHom.comp | AlgHom | 28 | 19 | AlgHom.toRingHom_injective (0/8), IsScalarTower.of_algebraMap_eq' (0/2), IsLocalization.ringHom_ext (0/2), AlgHom.comp_algebraMap (0/1) |
+| Polynomial.map | Polynomial | 27 | 20 | AlgHom.comp_algebraMap (0/3), Ideal.map_map (0/3), Polynomial.eq_C_of_degree_eq_zero (0/2), MvPolynomial.finSuccEquiv_apply (0/2) |
 | Multiset.map | Multiset | 22 | 9 | Multiset.coe_eq_zero (0/8), Multiset.mem_coe (0/7), Multiset.coe_count (0/2), Multiset.coe_eq_coe (0/2) |
-| Ideal.under |  | 18 | 13 | Ideal.map_le_iff_le_comap (5/0), RingHom.comap_ker (4/0), Ideal.comap_ne_top (2/0), Ideal.comap_bot_le_of_injective (2/0) |
+| Ideal.under |  | 18 | 13 | Ideal.map_le_iff_le_comap (5/0), RingHom.comap_ker (4/0), IsLocalization.isLocalization_isLocalization_atPrime_isLocalization (2/0), Ideal.comap_comap (2/0) |
 | IsLocalization.map |  | 16 | 12 | IsLocalization.ringHom_ext (6/0), IsScalarTower.of_algebraMap_eq' (3/0), IsLocalization.Away.algebraMap_isUnit (3/0), IsScalarTower.algebraMap_eq (3/0) |
 | PrimeSpectrum.comap | PrimeSpectrum | 15 | 7 | Ideal.mem_comap (0/4), Localization.le_comap_primeCompl_iff (0/3), Localization.localRingHom_mk' (0/2), Ideal.comap_top (0/2) |
-| MeasurableEquiv.symm | MeasurableEquiv | 13 | 10 | MeasurableEquiv.measurable (0/13), Measurable.fun_comp (0/2), MeasurableSet.preimage (0/2), Measurable.prodMk (0/2) |
+| MeasurableEquiv.symm | MeasurableEquiv | 13 | 10 | MeasurableEquiv.measurable (0/13), Measurable.measurePreserving (0/2), MeasureTheory.Measure.map_map (0/2), MeasureTheory.Measure.map_apply (0/2) |
 | Valuation.restrict |  | 13 | 8 | MonoidWithZeroHom.ValueGroup₀.embedding_restrict₀ (7/0), MonoidWithZeroHom.ValueGroup₀.restrict₀_surjective (5/0), MonoidWithZeroHom.ValueGroup₀.restrict₀_apply (5/0), MonoidWithZeroHom.mem_valueGroup (5/0) |
 | dNext |  | 11 | 4 | AddMonoidHom.mk'_apply (7/0), HomologicalComplex.extend_d_from_eq_zero (2/0), HomologicalComplex.homotopyCofiber.inlX_d' (1/0), ChainComplex.next_nat_zero (1/0) |
-| AlgEquiv.symm | AlgEquiv | 10 | 5 | RingEquiv.symm_apply_apply (0/3), AddMonoidAlgebra.curryRingEquiv_symm_single (0/1), AddMonoidAlgebra.uniqueRingEquiv_symm_apply (0/1), MonoidAlgebra.uniqueRingEquiv_symm_apply (0/1) |
-| Finset.map | Finset | 10 | 7 | Multiset.range_add_eq_union (0/1), Multiset.powersetCard_one (0/1), Multiset.map_injective (0/1), Multiset.map_map (0/1) |
+| AlgEquiv.symm | AlgEquiv | 10 | 5 | RingEquiv.symm_apply_apply (0/3), AlgEquiv.toRingHom_toAlgHom (0/1), AlgEquiv.coe_toRingEquiv (0/1), AddMonoidAlgebra.uniqueRingEquiv_symm_apply (0/1) |
+| Finset.map | Finset | 10 | 7 | Multiset.powersetCard_one (0/1), Multiset.map_injective (0/1), Multiset.map_map (0/1), Multiset.map_congr (0/1) |
 | prevD |  | 10 | 3 | AddMonoidHom.mk'_apply (8/0), HomologicalComplex.extend_d_to_eq_zero (2/0) |
 | Bimod.tensorBimod | Bimod | 9 | 1 | Bimod.TensorBimod.π_tensor_id_actRight (0/9), Bimod.TensorBimod.whiskerLeft_π_actLeft (0/9), Bimod.TensorBimod.left_assoc' (0/3), Bimod.TensorBimod.actRight_one' (0/3) |
 | CategoryTheory.Precoverage.ZeroHypercover.pullback₁ | CategoryTheory.Precoverage.ZeroHypercover | 9 | 5 | CategoryTheory.Limits.pullback.condition_assoc (0/6), CategoryTheory.Limits.pullback.condition (0/5), CategoryTheory.Limits.pullback.hom_ext (0/3), CategoryTheory.Limits.pullbackSymmetry_inv_comp_fst (0/2) |
-| MeasureTheory.Measure.euclideanHausdorffMeasure |  | 9 | 2 | MeasureTheory.Measure.addHaarScalarFactor_volume_hausdorffMeasure_ne_zero (1/0), MeasureTheory.hausdorffMeasure_homothety_preimage (1/0), Isometry.map_hausdorffMeasure (1/0), LinearMap.hausdorffMeasure_image (1/0) |
+| MeasureTheory.Measure.euclideanHausdorffMeasure |  | 9 | 2 | Isometry.hausdorffMeasure_preimage (1/0), Isometry.map_hausdorffMeasure (1/0), MeasureTheory.hausdorffMeasure_homothety_preimage (1/0), Isometry.hausdorffMeasure_image (1/0) |
 | AList.toFinmap |  | 8 | 1 | List.perm_nodupKeys (7/0), List.lookup_ext (1/0) |
-| LinearEquiv.refl | LinearEquiv | 8 | 6 | LinearMap.transvection.of_right_eq_zero (0/2), IsLocalizedModule.map_id (0/1), Homogenization.map_eq_id_iff (0/1), Submodule.map_id (0/1) |
+| LinearEquiv.refl | LinearEquiv | 8 | 6 | LinearMap.transvection.of_right_eq_zero (0/2), TensorProduct.AlgebraTensorModule.map_id (0/1), DividedPowerAlgebra.map_id (0/1), LinearMap.transvection.of_left_eq_zero (0/1) |
 | MeasurableEquiv.prodAssoc | MeasurableEquiv | 8 | 5 | MeasurableEquiv.measurable (0/8), MeasureTheory.Measure.map_apply (0/3), Measurable.prodMk (0/3), measurable_id' (0/3) |
-| Module.rank |  | 8 | 6 | Cardinal.mk_fintype (2/0), linearIndependent_le_basis (1/0), Cardinal.mk_range_eq (1/0), Cardinal.mk_eq_zero_iff (1/0) |
+| Module.rank |  | 8 | 6 | Cardinal.mk_fintype (2/0), Cardinal.mk_eq_zero (1/0), linearIndepOn_id_range_iff (1/0), LinearIndependent.linearIndepOn_id (1/0) |
 
 ## Pattern: action
 
@@ -362,6 +362,8 @@ Scope `project`; statement facet: statement.
 
 | family | restriction | locality theorems | gluing theorems |
 | --- | --- | --- | --- |
+| Measure α | MeasureTheory.Measure.restrict | MeasureTheory.Measure.InnerRegularWRT.of_restrict, MeasureTheory.Measure.ext_of_biUnion_eq_univ, MeasureTheory.Measure.ext_of_iUnion_eq_univ and 13 more |  |
+| α → M | Set.indicator | Measurable.ennreal_induction, Measurable.ennreal_sigmaFinite_induction |  |
 | BoxIntegral.BoxAdditiveMap | BoxIntegral.BoxAdditiveMap.restrict |  |  |
 | CategoryTheory.Functor.WellOrderInductionData.Extension | CategoryTheory.Functor.WellOrderInductionData.Extension.ofLE |  |  |
 | CategoryTheory.Presieve.FamilyOfElements | CategoryTheory.Presieve.FamilyOfElements.restrict |  |  |
@@ -369,14 +371,17 @@ Scope `project`; statement facet: statement.
 | CuspForm | CuspForm.restrict |  |  |
 | Finpartition | Finpartition.restrict |  |  |
 | Function.locallyFinsuppWithin | Function.locallyFinsuppWithin.restrict |  |  |
+| G.Subgraph | SimpleGraph.Subgraph.deleteEdges |  |  |
+| G.Subgraph | SimpleGraph.Subgraph.deleteVerts |  |  |
+| Graph α β | Graph.restrict |  |  |
+| Graph α β | Graph.deleteEdges |  |  |
 | InverseSystem.PEquivOn | InverseSystem.PEquivOn.restrict |  |  |
 | InverseSystem.piLT | InverseSystem.piLTProj |  |  |
+| Matroid α | Matroid.contract |  |  |
+| Matroid α | Matroid.delete |  |  |
 | ModularForm | ModularForm.restrict |  |  |
 | RestrictedProduct | RestrictedProduct.inclusion |  |  |
-| SimpleGraph.ComponentCompl | SimpleGraph.ComponentCompl.hom |  |  |
-| SimpleGraph.FinsubgraphHom | SimpleGraph.FinsubgraphHom.restrict |  |  |
-| SlashInvariantForm | SlashInvariantForm.restrict |  |  |
-| motive | Nat.decreasingInduction' |  |  |
+| SimpleGraph V | SimpleGraph.deleteEdges |  |  |
 
 ## Parallel namespaces
 
