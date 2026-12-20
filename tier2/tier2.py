@@ -2,12 +2,16 @@
 """Tier 2: the laws of the API templates, stated for a family in its own vocabulary and checked by Lean.
 
   python3 -I tier2/tier2.py generate --dataset DIR --probes PROBES.json --out WORK [--top 40] [--upto]
+                                     [--kinds axiom,entry] [--after RESULTS.json]
   python3 -I tier2/tier2.py run --project CHECKOUT --work WORK [--jobs 1] [--timeout 1800]
+  python3 -I tier2/tier2.py merge --base WORK --update WORK2
   python3 -I tier2/tier2.py report --work WORK --probes PROBES.json --md REPORT.md
   python3 -I tier2/tier2.py sameness --work WORK --md REPORT.md [--dataset DIR]
 
 The laws are the axioms of the API templates (`templates/StructureTemplates/*.lean`): each axiom
-becomes a law, its variables named holes (`?f`) and its hypotheses premises. For each of the top
+becomes a law, its variables named holes (`?f`) and its hypotheses premises. The API entries are
+the theorems of the templates' derived blocks that use only the notations: stated where the axioms
+of their block hold (`--after` the run of the axioms), they say which of them the library states. For each of the top
 families of the ranking of `structure_probes.py` (those keyed by a type of the project), `generate`
 points the templates' notations (`⊚`, `𝟙ₜ`, `⁻¹ₜ`, `mapₜ`, `liftₜ`, …) at the family's operations, in
 one section per context (the family's own morphisms; the morphisms an action is along), and writes a
@@ -49,32 +53,64 @@ def uses(text, token):
     return token in text
 
 
+THEOREM = re.compile(r"^(?:@\[[^\]]*\]\s*)?theorem\s+(\S+)(.*)$")
+LOCAL_DEF = re.compile(r"^(?:@\[[^\]]*\]\s*)?(?:noncomputable\s+)?(?:def|abbrev|structure|class)\s+(\S+)")
+VARIABLE = re.compile(r"^variable\s+(.*)$")
+
+
+def until_assign(decl):
+    """A declaration's header: its text up to the first `:=` outside brackets."""
+    depth = 0
+    for i, c in enumerate(decl):
+        depth += {"(": 1, "[": 1, "{": 1, "⦃": 1, ")": -1, "]": -1, "}": -1, "⦄": -1}.get(c, 0)
+        if depth == 0 and decl.startswith(":=", i):
+            return decl[:i].rstrip()
+    return decl
+
+
 def template_laws():
-    """The axioms of the templates' axiom blocks, as laws: (template, block, name, statement), and
-    the notation tokens the templates declare."""
+    """The laws of the templates, (template, block, name, statement, kind), and the notation tokens
+    the templates declare. The axioms of the axiom blocks are the laws (`kind` "axiom"); the theorems
+    of the derived blocks whose statements use only the notations (not the template's own
+    definitions, such as `Mono` or `prodMap`) are its API entries (`kind` "entry"): for a family
+    they say which entries its library already states."""
     laws, tokens = [], set()
     for path in sorted(TEMPLATES.glob("*.lean")):
         lines = path.read_text().splitlines()
-        block, i = None, 0
+        local = {m.group(1).rsplit(".", 1)[-1] for l in lines if (m := LOCAL_DEF.match(l))}
+        local_re = re.compile(r"(?<![\w.'])(?:" + "|".join(map(re.escape, sorted(local))) + r")(?![\w'])") \
+            if local else None
+        block, variables, i = None, "", 0
         while i < len(lines):
             line = lines[i]
             if m := NOTATION.match(line):
                 tokens.add(m.group(1).strip())
+            if m := VARIABLE.match(line):
+                variables += m.group(1) + " "
             if line.startswith("/-! ## "):
                 block = line[len("/-! ## "):].replace("-/", "").strip()
-            m = AXIOM.match(line)
-            if m and block and block.startswith("Axioms"):
+            m, kind = AXIOM.match(line), "axiom"
+            if not m:
+                m, kind = THEOREM.match(line), "entry"
+            if m and block and block.startswith("Axioms" if kind == "axiom" else "Derived"):
                 decl = m.group(2)
                 i += 1
                 while i < len(lines) and lines[i].startswith("    "):
                     decl += " " + lines[i].strip()
                     i += 1
+                if kind == "entry":
+                    decl = until_assign(variables + decl)
+                    if local_re and local_re.search(decl):
+                        continue
                 stmt = axiom_statement(decl)
                 if stmt:
-                    laws.append((path.stem, block[len("Axioms: "):], m.group(1), stmt))
+                    laws.append((path.stem, block.split(": ", 1)[1], m.group(1), stmt, kind))
                 continue
             i += 1
-    return laws, tokens
+    # an entry of one template may be an axiom of another (`zero_comp`: derived in `Category`, an axiom
+    # of the biproducts in `Products`): it is a law
+    axioms = {name for _, _, name, _, kind in laws if kind == "axiom"}
+    return [l for l in laws if l[4] == "axiom" or l[2] not in axioms], tokens
 
 
 def strip_ascriptions(s):
@@ -89,7 +125,7 @@ def strip_ascriptions(s):
         while k < len(s) and not (s[k] == ")" and depth == 0):
             depth += {"(": 1, ")": -1}.get(s[k], 0)
             k += 1
-        if j == 0 or k == len(s):
+        if j == 0 or k == len(s) or s[j:i].startswith("fun "):  # a binder's type: left, and seen
             return s
         s = s[:j - 1] + s[j:i] + s[k + 1:]
     return s
@@ -400,12 +436,29 @@ def additive(ds, key):
     return False
 
 
-def laws_in(section, notations, laws, tokens, upto, skip=()):
-    """The laws every notation of which `notations` defines, outside the blocks `skip`: (template,
-    name, statement, roles)."""
+def same_block(entry_block, axiom_block):
+    """Whether a derived block goes with an axiom block (`functoriality` with `functoriality of
+    `map``)."""
+    return axiom_block.startswith(entry_block) or entry_block.startswith(axiom_block)
+
+
+def laws_in(section, notations, laws, tokens, upto, skip=(), kinds=("axiom", "entry"), applies=None):
+    """The laws of the kinds `kinds` every notation of which `notations` defines, outside the blocks
+    `skip`: (template, name, statement, roles, kind). An API entry is stated only where the axioms of
+    its block are (and, given `applies`, the names of the axioms that hold, settled in an earlier
+    run, only where they all hold): the entries follow from the axioms, so `inv_comp_cancel_left` is
+    not asked of a dual that is not an inverse, nor `map_mono` of fibres with no order."""
     out, seen = [], set()
-    for template, block, name, stmt in laws:
-        if (name, stmt) in seen or block in skip:  # the category laws appear in several templates
+    blocks = collections.defaultdict(set)
+    for _, block, name, stmt, kind in laws:
+        if kind == "axiom" and block not in skip and {t for t in tokens if uses(stmt, t)} <= set(notations) \
+                and upto == ("≈ₜ" in stmt or "≋ₜ" in stmt):
+            blocks[block].add(name)
+    stated = {b for b, names in blocks.items() if applies is None or names <= applies}
+    for template, block, name, stmt, kind in laws:
+        if (name, stmt) in seen or block in skip or kind not in kinds:  # the category laws appear twice
+            continue
+        if kind == "entry" and not any(same_block(block, b) for b in stated):
             continue
         seen.add((name, stmt))
         used = {t for t in tokens if uses(stmt, t)}
@@ -416,7 +469,7 @@ def laws_in(section, notations, laws, tokens, upto, skip=()):
             continue
         roles = sorted({("act." if section.startswith("action") and t in ("⊚", "𝟙ₜ") else "") + ROLE[t]
                         for t in used if t in ROLE})
-        out.append((template, name, stmt, roles))
+        out.append((template, name, stmt, roles, kind))
     return out
 
 
@@ -432,6 +485,12 @@ def generate(args):
         keep_fams = {l["family"] for r in prev for l in r["laws"] if l.get("status") in args.status.split(",")}
         chosen = [k for k in chosen if k in keep_fams]
     laws, tokens = template_laws()
+    kinds = tuple(args.kinds.split(","))
+    # the axioms that hold, settled in an earlier run, by family
+    holds = {}
+    if args.after:
+        for r in json.loads(Path(args.after).read_text()):
+            holds[r["slug"]] = {l["law"] for l in r["laws"] if l.get("status") not in ("elab_error", "open", None)}
     # every operation, the compositions and identities they may act along, and the declarations that
     # may say two members of a family are the same
     names = {d for k in chosen for v in shapes[k]["roles"].values() for d in v}
@@ -469,15 +528,18 @@ def generate(args):
         # one section per context, its notations, and the laws it can state
         contexts = [("morphisms", morphism_notations(ops))] + action_contexts(ops, acting)
         skip = () if key in ds.id and additive(ds, key) else ADDITIVE_BLOCKS
+        applies = holds.get(re.sub(r"[^\w]", "_", key), set()) if args.after else None
         sections = []
         for section, notations in contexts:
             if not args.upto:
-                sections.append((section, notations, laws_in(section, notations, laws, tokens, False, skip)))
+                sections.append((section, notations,
+                                 laws_in(section, notations, laws, tokens, False, skip, kinds, applies)))
                 continue
             token = "≈ₜ" if section == "morphisms" else "≋ₜ"
             for S in same + [Sameness("iso")]:
                 ns = dict(notations, **{token: S.notation(token)})
-                found = [(t, f"{n}~{S.label}", s, r) for t, n, s, r in laws_in(section, ns, laws, tokens, True)]
+                found = [(t, f"{n}~{S.label}", s, r, k)
+                         for t, n, s, r, k in laws_in(section, ns, laws, tokens, True, (), kinds)]
                 sections.append((f"{section}_{S.label}", ns, found))
         sections = [s for s in sections if s[2]]
         # what the family may already have: families named inside it or around it, and theorems
@@ -490,11 +552,13 @@ def generate(args):
             plan.append(dict(entry, slug=None, laws=[]))
             continue
         own_ops = sorted({op.name for op in ops.values() if op.name in ds.id and ds.scope[ds.id[op.name]] == "project"})
-        unfold = "" if args.upto else ", ".join(own_ops)  # up to a sameness: no unfolding, to stay cheap
+        # no unfolding up to a sameness, to stay cheap, nor for an API entry: the question there is
+        # whether a lemma states it
+        unfold = lambda kind: "" if args.upto or kind == "entry" else ", ".join(own_ops)
         body = ""
         for section, notations, found in sections:
             body += f"section {section}\n\n" + "\n".join(notations.values()) + "\n\n"
-            body += "".join(f'#law "{key}" "{n}" [{unfold}] : {s}\n' for _, n, s, _ in found)
+            body += "".join(f'#law "{key}" "{n}" [{unfold(k)}] : {s}\n' for _, n, s, _, k in found)
             body += f"\nend {section}\n\n"
         # imports: the modules of the operations and of the theorems about them, most relevant first
         used = [ds.id[op.name] for op in ops.values() if op.name in ds.id]
@@ -513,8 +577,8 @@ def generate(args):
             text = "".join(f"import {m}\n" for m in imports) + "\n" + checker + "\n" + body
             (out / f"{slug}.{variant}.lean").write_text(text)
         plan.append(dict(entry, slug=slug, roles=sorted(ops), acting=sorted(acting),
-                         laws=[{"template": t, "law": n, "roles": r, "stmt": s}
-                               for _, _, found in sections for t, n, s, r in found]))
+                         laws=[{"template": t, "law": n, "roles": r, "stmt": s, "kind": k}
+                               for _, _, found in sections for t, n, s, r, k in found]))
     (out / "plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1))
     print(f"{len(plan)} families, {sum(len(p['laws']) for p in plan)} laws, in {out}")
 
@@ -554,17 +618,32 @@ def run(args):
 
 
 def merge(args):
+    """Put the outcomes of the run `--update` into the run `--base`: they replace the outcomes of the
+    same laws, and its other laws are added (with their plan entries), such as the API entries
+    of a `--kinds entry` run."""
     base, upd = Path(args.base), Path(args.update)
-    results = json.loads((base / "results.json").read_text())
-    new = {(r["slug"], l["law"]): l for r in json.loads((upd / "results.json").read_text()) for l in r["laws"]}
-    changed = 0
-    for r in results:
-        for k, l in enumerate(r["laws"]):
-            if (r["slug"], l["law"]) in new:
-                r["laws"][k] = new[(r["slug"], l["law"])]
+    results = {r["slug"]: r for r in json.loads((base / "results.json").read_text())}
+    plan = {p["family"]: p for p in json.loads((base / "plan.json").read_text())}
+    changed = added = 0
+    for p in json.loads((upd / "plan.json").read_text()):
+        if p["family"] not in plan or not plan[p["family"]]["slug"]:
+            plan[p["family"]] = p
+            continue
+        have = {l["law"] for l in plan[p["family"]]["laws"]}
+        plan[p["family"]]["laws"] += [l for l in p["laws"] if l["law"] not in have]
+    for r in json.loads((upd / "results.json").read_text()):
+        old = results.setdefault(r["slug"], dict(r, laws=[]))
+        at = {l["law"]: k for k, l in enumerate(old["laws"])}
+        for l in r["laws"]:
+            if l["law"] in at:
+                old["laws"][at[l["law"]]] = l
                 changed += 1
-    (base / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=1))
-    print(f"{changed} laws updated in {base / 'results.json'}")
+            else:
+                old["laws"].append(l)
+                added += 1
+    (base / "results.json").write_text(json.dumps(list(results.values()), ensure_ascii=False, indent=1))
+    (base / "plan.json").write_text(json.dumps(list(plan.values()), ensure_ascii=False, indent=1))
+    print(f"{changed} laws updated and {added} added in {base}")
 
 
 # --- report ----------------------------------------------------------------------------------------
@@ -591,17 +670,23 @@ def report(args):
     results = json.loads((work / "results.json").read_text())
     probes = json.loads(Path(args.probes).read_text())
     gaps = {r["family"]: [tuple(g) for g in r["gaps"]] for r in probes["interactions"]}
-    status = collections.Counter()
+    status = collections.Counter()  # (kind, outcome)
+    unstated = collections.Counter()  # kind -> families with a law proved but stated by no lemma
     verdicts = collections.Counter()
     rows, gap_rows = [], []
     for r in sorted(results, key=lambda r: plan[r["slug"]]["family"]):
         fam = plan[r["slug"]]["family"]
         got = {l["law"]: l for l in r["laws"]}
         laws = plan[r["slug"]]["laws"]
+        kinds_unstated = set()
         for l in laws:
             st = outcome(got.get(l["law"], {}))
-            status[st] += 1
-            rows.append([fam, l["law"], st, got.get(l["law"], {}).get("via", "")])
+            kind = l.get("kind", "axiom")
+            status[kind, st] += 1
+            if st in MISSING and st != "open":
+                kinds_unstated.add(kind)
+            rows.append([fam, l["law"], kind, st, got.get(l["law"], {}).get("via", "")])
+        unstated.update(kinds_unstated)
         for pair in gaps.get(fam, []):
             # the laws using both operations of the gap
             tested = [outcome(got[l["law"]]) for l in laws if set(pair) <= set(l["roles"]) and l["law"] in got]
@@ -625,10 +710,25 @@ def report(args):
                "unfold_ext_simp": "no lemma states it; `ext <;> simp` proves it once the operations are unfolded",
                "open": "none of the tactics proves it: harder, or false (laws up to isomorphism)",
                "elab_error": "the statement does not elaborate: the law does not apply (no order, wrong binder)"}
+    kinds = [k for k in ("axiom", "entry") if any(kk == k for kk, _ in status)]
+    total = {k: sum(v for (kk, _), v in status.items() if kk == k) for k in kinds}
+    proved = {k: sum(v for (kk, st), v in status.items() if kk == k and st in MISSING and st != "open")
+              for k in kinds}
+    head = {"axiom": "Axioms", "entry": "API entries"}
     L = ["# Tier 2 on the top families", "",
-         f"{len(results)} families, {sum(status.values())} laws (the axioms of the API templates).", "",
-         "| Outcome | Laws | Meaning |", "| --- | --- | --- |"]
-    L += [f"| {k} | {v} | {meaning.get(k, '')} |" for k, v in status.most_common()]
+         f"{len(results)} families. The laws are the axioms of the API templates; the API entries are the",
+         "theorems of their derived blocks that use only the notations (what an instance gets for free):",
+         "for those, the question is whether the family's library already states them.", "",
+         "| Outcome | " + " | ".join(head[k] for k in kinds) + " | Meaning |",
+         "| --- |" + " --- |" * len(kinds) + " --- |"]
+    outcomes = sorted({st for _, st in status}, key=lambda st: -sum(status[k, st] for k in kinds))
+    L += [f"| {st} | " + " | ".join(str(status[k, st]) for k in kinds) + f" | {meaning.get(st, '')} |"
+          for st in outcomes]
+    L += [f"| total | " + " | ".join(str(total[k]) for k in kinds) + " | |", ""]
+    L += [f"{head[k]}: {proved[k]} proved but stated by no lemma, in {unstated[k]} families." for k in kinds]
+    if "entry" in kinds:
+        L += ["", "An API entry is stated only where the axioms of its block hold, so for an entry every outcome but",
+              "`present` means the library lacks it: `open` ones need the template's proof from the axioms."]
     L += ["", f"Tier 0 gaps: {verdicts['confirmed']} confirmed, {verdicts['refuted']} refuted, "
           f"{verdicts['untested']} not tested (no law of the templates uses both operations)"
           + (f"; precision {verdicts['confirmed'] / decided:.0%}." if decided else "."), "",
@@ -646,10 +746,10 @@ def report(args):
             br = p.get("bridges", [])
             brs = ", ".join(f"`{b}`" for b in br[:3]) + (f" and {len(br) - 3} more" if len(br) > 3 else "")
             L.append(f"| {p['family']} | {sib} | {brs} |")
-    L += ["", "| Family | Law | Outcome | Existing lemma |", "| --- | --- | --- | --- |"]
+    L += ["", "| Family | Law | Kind | Outcome | Existing lemma |", "| --- | --- | --- | --- | --- |"]
     L += ["| " + " | ".join(r) + " |" for r in rows]
     Path(args.md).write_text("\n".join(L) + "\n")
-    print("\n".join(L[:12]))
+    print("\n".join(L[:20]))
 
 
 # the axioms of the template `Sameness` that say a sameness is a congruence, by property
@@ -735,6 +835,10 @@ def main():
     g.add_argument("--only", help="the results.json of an earlier run: keep only the families with a law whose "
                                   "outcome is in --status")
     g.add_argument("--status", default="open")
+    g.add_argument("--kinds", default="axiom,entry",
+                   help="the laws to state: the templates' axioms, their API entries, or both")
+    g.add_argument("--after", help="the results.json of an earlier run of the axioms: state the API entries of "
+                                   "a block only where its axioms all hold")
     g.add_argument("--upto", action="store_true",
                    help="the laws of the template Sameness, up to each sameness the family has")
     r = sub.add_parser("run")

@@ -1,0 +1,246 @@
+# Structure probes: mathlib 0c200c9
+
+Scope `project`; statement facet: statement.
+
+## Ranking
+
+| family | kind | score | gaps | no instance | users |
+| --- | --- | --- | --- | --- | --- |
+| CategoryTheory.Functor | shape | 213.46 | copy–swap×, copy–tensor×, of_function–comp, of_function–id, tensor⊕–comp, tensor⊕–id, swap⊕–tensor⊕, associator⊕–tensor⊕ | False | 10374 |
+| Equiv | shape | 161.97 | discard–comp, discard–tensor×, associator×–tensor×, unitor×–tensor×, swap⊕–tensor⊕, associator⊕–tensor⊕, unitor⊕–tensor⊕ | False | 2941 |
+| OpenPartialHomeomorph | shape | 136.64 | of_function–comp, of_function–id, swap×–tensor×, map–act.id, comap–act.id, map–comap | True | 370 |
+| MeasurableEquiv | shape | 131.92 | discard–comp, discard–tensor×, tensor×–comp, tensor×–id, tensor⊕–comp, tensor⊕–id, swap×–tensor×, associator×–tensor×, unitor×–tensor× | False | 106 |
+| Homeomorph | shape | 128.53 | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor×, unitor×–tensor×, swap⊕–tensor⊕, associator⊕–tensor⊕ | True | 260 |
+| LinearEquiv | shape | 125.66 | discard–comp, discard–tensor×, tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× | False | 1124 |
+| ContinuousMonoidHom | shape | 108.73 | comp–id, copy–comp, copy–swap×, copy–tensor×, projection–pairing, pairing–comp, tensor×–comp, tensor×–id, swap×–tensor× | False | 38 |
+| ContinuousAddMonoidHom | shape | 95.86 | comp–id, copy–comp, copy–swap×, copy–tensor×, projection–pairing, pairing–comp, tensor×–comp, tensor×–id, swap×–tensor× | False | 25 |
+| RingHom | shape | 89.41 | tensor×–id, comap–act.comp, comap–act.id | False | 21784 |
+| ContinuousLinearEquiv | shape | 84.85 | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× | True | 305 |
+| PartialEquiv | shape | 75.22 | map–act.id, comap–act.id, map–comap | True | 391 |
+| SummationFilter | shape | 73.77 | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap | False | 16 |
+| UniformEquiv | shape | 73.47 | inverse–comp, tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor×, unitor×–tensor× | True | 36 |
+| MulEquiv | shape | 72.42 | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× | False | 503 |
+| AddEquiv | shape | 72.34 | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× | False | 506 |
+| AffineEquiv | shape | 65.46 | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× | True | 82 |
+| ContinuousLinearMap | shape | 63.53 | tensor×–comp, tensor×–id, map–act.id | False | 843 |
+| MonoidHom | shape | 62.58 | tensor×–id, comap–act.comp, comap–act.id | False | 920 |
+| MeasureTheory.FiniteMeasure | shape | 62.41 | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap | False | 18 |
+| ContinuousAffineEquiv | shape | 57.28 | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× | True | 51 |
+
+## Families by shape
+
+| family | roles | acting |
+| --- | --- | --- |
+| CategoryTheory.Functor | associator×: 1, associator⊕: 1, comp: 1, copairing×: 1, copairing⊕: 1, copy: 1, id: 1, injection×: 3, injection⊕: 2, inverse: 10, of_function: 1, pairing: 1, projection: 7, swap×: 1, swap⊕: 1, tensor×: 1, tensor⊕: 1 |  |
+| Equiv | associator×: 2, associator⊕: 1, codiagonal: 1, comp: 1, discard: 14, id: 1, injection×: 3, injection⊕: 1, inverse: 1, projection: 10, swap×: 1, swap⊕: 1, tensor×: 1, tensor⊕: 1, unitor×: 2, unitor⊕: 2 |  |
+| Homeomorph | associator×: 2, associator⊕: 1, comp: 1, id: 1, inverse: 1, projection: 4, swap×: 3, swap⊕: 1, tensor×: 1, tensor⊕: 1, unitor×: 2 |  |
+| LinearMap | comap: 1, comp: 1, copairing×: 1, id: 1, injection×: 2, injection⊕: 1, inverse: 3, pairing: 1, projection: 2, tensor×: 1 | LinearMap |
+| MeasurableEquiv | associator×: 1, comp: 1, discard: 1, id: 1, inverse: 1, projection: 2, swap×: 5, tensor×: 1, tensor⊕: 1, unitor×: 2 |  |
+| OrderIso | associator×: 1, associator⊕: 1, comp: 1, id: 1, inverse: 1, projection: 2, swap×: 1, swap⊕: 1, tensor×: 1, tensor⊕: 1 |  |
+| ProbabilityTheory.Kernel | comap: 1, comp: 1, copy: 1, discard: 1, id: 1, map: 2, of_function: 1, pairing: 1, swap×: 1, tensor×: 1 | → |
+| ContinuousAddMonoidHom | comp: 1, copairing×: 1, copy: 1, id: 1, injection×: 2, pairing: 1, projection: 3, swap×: 1, tensor×: 1 |  |
+| ContinuousLinearMap | comp: 1, copairing×: 1, id: 1, injection×: 2, inverse: 1, map: 1, pairing: 1, projection: 2, tensor×: 1 | ContinuousLinearMap |
+| ContinuousMonoidHom | comp: 1, copairing×: 1, copy: 1, id: 1, injection×: 2, pairing: 1, projection: 3, swap×: 1, tensor×: 1 |  |
+| AddMonoidHom | comap: 1, comp: 1, copairing×: 2, id: 1, injection×: 2, pairing: 1, projection: 4, tensor×: 1 | → |
+| LinearEquiv | associator×: 1, comp: 1, discard: 1, id: 1, inverse: 1, projection: 2, swap×: 2, tensor×: 1 |  |
+| MonoidHom | comap: 1, comp: 1, copairing×: 2, id: 1, injection×: 2, pairing: 1, projection: 5, tensor×: 1 | → |
+| OpenPartialHomeomorph | comap: 1, comp: 2, id: 1, inverse: 1, map: 1, of_function: 3, swap×: 1, tensor×: 1 | Homeomorph |
+| UniformEquiv | associator×: 1, comp: 1, id: 1, inverse: 1, projection: 2, swap×: 1, tensor×: 1, unitor×: 2 |  |
+| AddEquiv | associator×: 1, comp: 1, id: 1, inverse: 1, projection: 2, swap×: 1, tensor×: 1 |  |
+| ContinuousLinearEquiv | associator×: 1, comp: 1, id: 1, inverse: 1, projection: 2, swap×: 1, tensor×: 1 |  |
+| MulEquiv | associator×: 1, comp: 1, id: 1, inverse: 1, projection: 2, swap×: 1, tensor×: 1 |  |
+| AddHom | comp: 1, copairing×: 2, id: 1, pairing: 1, projection: 3, tensor×: 1 |  |
+| AffineEquiv | associator×: 1, comp: 1, id: 1, inverse: 1, swap×: 1, tensor×: 1 |  |
+
+## Interaction gaps
+
+| family | pairs with no theorem |
+| --- | --- |
+| ContinuousAddMonoidHom | comp–id, copy–comp, copy–swap×, copy–tensor×, projection–pairing, pairing–comp, tensor×–comp, tensor×–id, swap×–tensor× |
+| ContinuousMonoidHom | comp–id, copy–comp, copy–swap×, copy–tensor×, projection–pairing, pairing–comp, tensor×–comp, tensor×–id, swap×–tensor× |
+| MeasurableEquiv | discard–comp, discard–tensor×, tensor×–comp, tensor×–id, tensor⊕–comp, tensor⊕–id, swap×–tensor×, associator×–tensor×, unitor×–tensor× |
+| CategoryTheory.Functor | copy–swap×, copy–tensor×, of_function–comp, of_function–id, tensor⊕–comp, tensor⊕–id, swap⊕–tensor⊕, associator⊕–tensor⊕ |
+| Equiv | discard–comp, discard–tensor×, associator×–tensor×, unitor×–tensor×, swap⊕–tensor⊕, associator⊕–tensor⊕, unitor⊕–tensor⊕ |
+| Homeomorph | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor×, unitor×–tensor×, swap⊕–tensor⊕, associator⊕–tensor⊕ |
+| LinearEquiv | discard–comp, discard–tensor×, tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× |
+| OpenPartialHomeomorph | of_function–comp, of_function–id, swap×–tensor×, map–act.id, comap–act.id, map–comap |
+| UniformEquiv | inverse–comp, tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor×, unitor×–tensor× |
+| AddChar | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap |
+| Algebra.Generators | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap |
+| CompleteSublattice | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap |
+| Erased | bind–join, join–map, bind–map, map–act.comp, map–act.id |
+| LTSeries | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap |
+| MeasureTheory.FiniteMeasure | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap |
+| MvPowerSeries | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap |
+| PLift | unit–bind, unit–map, bind–map, map–act.comp, map–act.id |
+| PrincipalSeg | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap |
+| Semiquot | unit–bind, unit–map, bind–map, map–act.comp, map–act.id |
+| SummationFilter | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap |
+
+## Leak
+
+| family | theorems | leaky | most leaked |
+| --- | --- | --- | --- |
+| RingHom | 18696 | 645 | map_sub (240), map_mul (176), map_one (170), sub_eq_zero (135) |
+| MeasureTheory.Measure | 965 | 214 | Measurable.aemeasurable (91), MeasureTheory.lintegral (59), AEMeasurable.mk (26), AEMeasurable (23) |
+| LinearMap | 1513 | 170 | Finsupp.single (57), LinearEquiv.symm (54), map_smul (51), map_add (39) |
+| ProbabilityTheory.Kernel | 276 | 163 | MeasureTheory.lintegral (53), MeasureTheory.Measure.dirac (37), MeasureTheory.Measure.prod (31), Measurable (29) |
+| Polynomial | 580 | 93 | RingHom.comp (93) |
+| Finset | 1327 | 82 | Multiset.map (30), Set.InjOn (22), Function.onFun (12), Multiset.Nodup (8) |
+| ContinuousLinearMap | 835 | 74 | ContinuousLinearEquiv.symm (41), ContinuousLinearEquiv.toContinuousLinearMap (37), LinearMap.id (11), Continuous.comp (8) |
+| OpenPartialHomeomorph | 370 | 53 | PartialEquiv.symm (20), ContinuousOn (11), ContinuousOn.prodMap (7), Set.inter_comm (6) |
+| AlgHom | 485 | 51 | RingHomClass.toRingHom (41), RingHom.comp (25), map_smul_of_commutes (3) |
+| MonoidHom | 800 | 47 | map_mul (25), map_one (25), one_smul (7), Commute (1) |
+| Path | 84 | 47 | Set.Icc (24), unitInterval (20), Mathlib.Meta.NormNum.instAtLeastTwo (12), Mathlib.Meta.NormNum.isNNRat_mul (11) |
+| Matroid | 67 | 43 | Set.InjOn (17), Function.Injective.injOn (15), Set.InjOn.mono (7), Function.Embedding.injective (7) |
+| PrimeSpectrum | 152 | 41 | Ideal.comap (41) |
+| Finsupp | 288 | 37 | Function.Embedding.injective (13), Finset.map (10), Set.InjOn (9), Finset.mem_map (5) |
+| LinearEquiv | 1118 | 37 | LinearMap.id (27), add_comm (3), smul_neg (2), AddEquiv.prodAssoc (2) |
+| PartialEquiv | 384 | 35 | Set.inter_comm (15), Set.inter_univ (10), Set.univ_inter (10), Set.mem_prod (2) |
+| Filter | 940 | 29 | SetRel (7), Set.subset_univ (5), Eq.subset (4), Set.kernImage (4) |
+| MeasureTheory.AEEqFun | 39 | 28 | MeasureTheory.MeasurePreserving.quasiMeasurePreserving (7), MeasureTheory.AEStronglyMeasurable (6), MeasureTheory.AEStronglyMeasurable.comp_quasiMeasurePreserving (5), MeasureTheory.Measure.aeEqSetoid (4) |
+| Set | 7422 | 27 | SetRel (25), PFun (2) |
+| Inclusion.Interval | 40 | 24 | WithBot (22), WithBot.some (15), WithTop.some (15), WithBot.map (7) |
+
+## Name signatures
+
+| namespace | signature | absent |
+| --- | --- | --- |
+| CategoryTheory.GradedObject | map and comap | comap_comp, comap_iInf, comap_id, comap_inf, comap_mono, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_id, map_le_iff_le_comap, map_mono, map_sup |
+| CategoryTheory.GrothendieckTopology.Point | map and comap | comap_comp, comap_iInf, comap_id, comap_inf, comap_mono, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_id, map_le_iff_le_comap, map_mono, map_sup |
+| CompleteSublattice | map and comap | comap_comp, comap_iInf, comap_id, comap_inf, comap_mono, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_id, map_le_iff_le_comap, map_mono, map_sup |
+| Filter.Realizer | map and comap | comap_comp, comap_iInf, comap_id, comap_inf, comap_mono, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_id, map_le_iff_le_comap, map_mono, map_sup |
+| LTSeries | map and comap | comap_comp, comap_iInf, comap_id, comap_inf, comap_mono, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_id, map_le_iff_le_comap, map_mono, map_sup |
+| MeasureTheory.FiniteMeasure | map and comap | comap_comp, comap_iInf, comap_id, comap_inf, comap_mono, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_id, map_le_iff_le_comap, map_mono, map_sup |
+| SimpleGraph.Embedding | map and comap | comap_comp, comap_iInf, comap_id, comap_inf, comap_mono, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_id, map_le_iff_le_comap, map_mono, map_sup |
+| SimpleGraph.Hom | map and comap | comap_comp, comap_iInf, comap_id, comap_inf, comap_mono, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_id, map_le_iff_le_comap, map_mono, map_sup |
+| SimpleGraph.Iso | map and comap | comap_comp, comap_iInf, comap_id, comap_inf, comap_mono, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_id, map_le_iff_le_comap, map_mono, map_sup |
+| SummationFilter | map and comap | comap_comp, comap_iInf, comap_id, comap_inf, comap_mono, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_id, map_le_iff_le_comap, map_mono, map_sup |
+| RingCon | map and comap | comap_comp, comap_iInf, comap_id, comap_inf, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_id, map_le_iff_le_comap, map_mono, map_sup |
+| SingularManifold | map and comap | comap_comp, comap_iInf, comap_id, comap_inf, comap_mono, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_iSup, map_id, map_le_iff_le_comap, map_mono, map_sup |
+| TwoSidedIdeal | map and comap | comap_comp, comap_iInf, comap_id, comap_inf, comap_mono, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_id, map_le_iff_le_comap, map_sup |
+| AddCon | map and comap | comap_iInf, comap_inf, comap_mono, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_id, map_le_iff_le_comap, map_mono, map_sup |
+| AddValuation | map and comap | comap_iInf, comap_inf, comap_mono, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_id, map_le_iff_le_comap, map_mono, map_sup |
+| Con | map and comap | comap_iInf, comap_inf, comap_mono, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_id, map_le_iff_le_comap, map_mono, map_sup |
+| ConvexCone | map and comap | comap_comp, comap_iInf, comap_inf, comap_mono, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_le_iff_le_comap, map_mono, map_sup |
+| LieSubalgebra | map and comap | comap_comp, comap_iInf, comap_id, comap_inf, comap_mono, comap_top, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_id, map_mono, map_sup |
+| Matroid | map and comap | comap_comp, comap_iInf, comap_inf, comap_mono, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_le_iff_le_comap, map_mono, map_sup |
+| PointedCone | map and comap | comap_comp, comap_iInf, comap_inf, comap_mono, comap_top, gc_map_comap, le_comap_map, map_bot, map_comap_le, map_comp, map_iSup, map_le_iff_le_comap, map_mono, map_sup |
+
+## Existing instances
+
+| family | class: declaration |
+| --- | --- |
+| Action.Hom | CategoryTheory.Category: Action.instCategory |
+| AddEquiv | CategoryTheory.Adjunction: AddCommMonCat.adj; CategoryTheory.Adjunction: PresheafOfModules.colimitAdjunction; CategoryTheory.Functor: AddCommGrpCat.uliftFunctor |
+| AddHom | CategoryTheory.Category: AddMagmaCat.instCategory; CategoryTheory.Category: AddSemigrp.instCategory |
+| AddMonoidHom | CategoryTheory.Adjunction: AddCommMonCat.adj; CategoryTheory.Adjunction: SheafOfModules.pushforwardPushforwardAdj; CategoryTheory.Category: AddCommGrpCat.instCategory |
+| AddSubgroup | CategoryTheory.Functor: ProfiniteAddGrp.toFiniteQuotientFunctor; GaloisConnection: AddSubgroup.gc_map_comap |
+| AddSubmonoid | GaloisCoinsertion: AddSubmonoid.gciMapComap; GaloisConnection: AddSubmonoid.gc_map_comap; GaloisInsertion: AddSubmonoid.giMapComap |
+| AddSubsemigroup | GaloisCoinsertion: AddSubsemigroup.gciMapComap; GaloisConnection: AddSubsemigroup.gc_map_comap; GaloisInsertion: AddSubsemigroup.giMapComap |
+| AffineSubspace | GaloisCoinsertion: AffineSubspace.gciMapComap; GaloisConnection: AffineSubspace.gc_map_comap |
+| AlgEquiv | CategoryTheory.Functor: CommAlgCat.uliftFunctor; CategoryTheory.Functor: FGAlgCat.uliftFunctor |
+| AlgHom | CategoryTheory.Adjunction: AlgCat.adj; CategoryTheory.Adjunction: AlgCat.tensorAlgebraAdj; CategoryTheory.Category: AlgCat.instCategory |
+| Algebra.TensorProduct | CategoryTheory.Functor: CommAlgCat.FiniteEtale.baseChange; CategoryTheory.Functor: CommRingCat.tensorProd; CategoryTheory.MonoidalCategory: CommAlgCat.instMonoidalCategory |
+| AlgebraicGeometry.AffineSpace | CategoryTheory.Functor: AlgebraicGeometry.AffineSpace.functor |
+| AlgebraicGeometry.LocallyRingedSpace | CategoryTheory.Category: AlgebraicGeometry.LocallyRingedSpace.instCategory |
+| AlgebraicGeometry.PresheafedSpace | CategoryTheory.Category: AlgebraicGeometry.PresheafedSpace.categoryOfPresheafedSpaces |
+| AlgebraicGeometry.Scheme.IdealSheafData | GaloisConnection: AlgebraicGeometry.Scheme.IdealSheafData.map_gc |
+| AlgebraicGeometry.Spec | CategoryTheory.Functor: AlgebraicGeometry.Scheme.Spec |
+| AlgebraicGeometry.tilde | CategoryTheory.Adjunction: AlgebraicGeometry.tilde.adjunction; CategoryTheory.Functor: AlgebraicGeometry.tilde.functor |
+| AlgebraicTopology.AlternatingCofaceMapComplex | CategoryTheory.Functor: AlgebraicTopology.alternatingCofaceMapComplex |
+| AlgebraicTopology.AlternatingFaceMapComplex | CategoryTheory.Functor: AlgebraicTopology.DoldKan.N₁; CategoryTheory.Functor: AlgebraicTopology.alternatingFaceMapComplex |
+| AlgebraicTopology.DoldKan.Γ₀ | CategoryTheory.Functor: AlgebraicTopology.DoldKan.Γ₀' |
+
+## Operators
+
+| operator | theorems | with meet | with order |
+| --- | --- | --- | --- |
+| CategoryTheory.sheafify | 36 | 0 | 0 |
+| CategoryTheory.GrothendieckTopology.sheafify | 29 | 0 | 0 |
+| CategoryTheory.Subfunctor.sheafify | 14 | 0 | 0 |
+| LinearPMap.closure | 12 | 0 | 0 |
+| Ideal.closure | 7 | 0 | 0 |
+| Inclusion.Interval.hull | 6 | 0 | 0 |
+| IsLocalization.localizationLocalizationSubmodule | 5 | 0 | 0 |
+| PointedCone.closure | 5 | 0 | 0 |
+| ConvexCone.closure | 4 | 0 | 0 |
+| closure | 966 | 109 | 0 |
+| interior | 508 | 38 | 0 |
+| Matroid.closure | 235 | 30 | 0 |
+| Subalgebra.saturation | 8 | 3 | 0 |
+
+## Parallel namespaces
+
+| namespace | absent | neighbours |
+| --- | --- | --- |
+| NonUnitalSubsemiring | add_mem, coe_ofClass, coe_op, coe_set_mk, coe_unop, le_op_iff, list_sum_mem, map_comap_eq | NonUnitalSubring, Subsemiring, Subring |
+| NonUnitalSubring | coe_add, coe_mul, coe_ofClass, coe_op, coe_unop, coe_zero, le_op_iff, map_comap_eq | NonUnitalSubsemiring, Subring, Subsemiring |
+| AddSubsemigroup | centerToMulOpposite, centerToMulOpposite_apply_coe, centerToMulOpposite_symm_apply_coe, center_prod, coe_center, coe_pointwise_smul, coe_sSup_of_directedOn, coe_subtype | Subsemigroup, AddSubmonoid, Submonoid |
+| HasStrictDerivAt | abs, comp_continuousLinearMap, continuousAlternatingMap_apply, continuousAlternatingMap_apply_const, continuousMultilinearMapCompContinuousLinearMap, continuousMultilinear_apply_const, differentiableAt, fst | HasDerivWithinAt, HasDerivAt, HasStrictFDerivAt |
+| AddGrpCat | adj, coyoneda, coyonedaForget, coyonedaForget_hom_app_app_hom_apply_hom, coyonedaForget_inv_app_app_hom_apply, coyonedaType, coyonedaType_map_app, coyonedaType_obj_map | GrpCat, CommGrpCat, AddCommGrpCat |
+| BddLat | coe_comp, coe_id, forget_map, hom_inv_apply, hom_ofHom, instCategory, inv_hom_apply, ofHom_apply | DistLat, BddDistLat, LinOrd |
+| HasDerivWithinAt | abs, comp_continuousLinearMap, continuousAlternatingMap_apply, continuousAlternatingMap_apply_const, continuousMultilinearMapCompContinuousLinearMap, continuousMultilinear_apply_const, fst, real_of_complex | HasDerivAt, HasStrictDerivAt, DifferentiableWithinAt |
+| HasFDerivWithinAt | continuousAt, cpow_const, differentiableAt, div, div_const, fun_div, fun_finsetProd, fun_inv | HasFDerivAt, HasStrictFDerivAt, DifferentiableWithinAt |
+| HasDerivAt | abs, comp_continuousLinearMap, continuousAlternatingMap_apply, continuousAlternatingMap_apply_const, continuousMultilinearMapCompContinuousLinearMap, continuousMultilinear_apply_const, fst, restrictScalars | HasDerivWithinAt, HasStrictDerivAt, HasFDerivAt |
+| CategoryTheory.AdditiveFunctor | whiskeringLeft, whiskeringLeft_map_app, whiskeringLeft_obj_map, whiskeringLeft_obj_obj_obj, whiskeringRight, whiskeringRight_map_app, whiskeringRight_obj_map, whiskeringRight_obj_obj_obj | CategoryTheory.RightExactFunctor, CategoryTheory.LeftExactFunctor, CategoryTheory.ExactFunctor |
+| ContinuousWithinAt | comp', continuousWithinAt, div₀, iterate, of_inv, of_neg, restrict, stronglyMeasurableAtFilter | ContinuousAt, ContinuousOn, Continuous |
+| Subsemigroup | add_mem, coe_center, coe_sSup_of_directedOn, comap_center_le_center, map_center_eq, map_center_le_center, mem_bot, mem_sSup_of_directedOn | AddSubsemigroup, Submonoid, Subring |
+| UniformSpaceCat | comp_apply, id_apply, instCategory, of, ofHom_apply, ofHom_comp, ofHom_hom, ofHom_id | GrpWithZero, Frm, HeytAlg |
+| HasFDerivAt | div, div_const, fun_div, fun_finsetProd, fun_inv, fun_pow, inv | HasFDerivWithinAt, HasStrictFDerivAt, HasDerivAt |
+| IsCadlag | div, fun_div, fun_inv, fun_inv₀, fun_neg, inv, inv₀ | IsCaglad, IsLeftContinuous, IsRightContinuous |
+| IsCaglad | div, fun_div, fun_inv, fun_inv₀, fun_neg, inv, inv₀ | IsCadlag, IsLeftContinuous, IsRightContinuous |
+| ProbabilityTheory.Indistinguishable | const, continuous_comp, continuous_comp₂, div', fun_div', fun_inv₀, inv₀ | IsLeftContinuousOn, IsRightContinuousOn, IsLeftContinuous |
+| HasStrictFDerivAt | div, div_const, fun_div, fun_finsetProd, fun_pow, norm_sq | HasFDerivAt, HasFDerivWithinAt, DifferentiableAt |
+| Manifold.LiftSourceTargetPropertyAt | contMDiffAt, contMDiffOn, equiv, mk_of_charts, target_subset_preimage_target, writtenInCharts | Manifold.IsSubmersionAt, Manifold.IsSubmersionAtOfComplement, Manifold.IsImmersionAt |
+| BotHom | coe_mk, coe_ofClass, ofClass, toFun_eq_coe | TopHom, SupBotHom, sSupHom |
+
+## Equal statements under different names
+
+| names |
+| --- |
+| AddGroupNorm.add_apply, AddGroupSeminorm.add_apply, AlternatingMap.add_apply, AlternatingMap.sub_apply |
+| AddGroupNorm.coe_add, AddGroupSeminorm.coe_add, BoundedContinuousFunction.coe_add, BoundedContinuousFunction.coe_mul |
+| AddGroupSeminorm.coe_smul, AlternatingMap.coeFn_smul, BoundedContinuousFunction.coe_nsmul, BoundedContinuousFunction.coe_smul |
+| AddGroupSeminorm.smul_apply, AlternatingMap.smul_apply, BoundedContinuousFunction.nsmul_apply, BoundedContinuousFunction.smul_apply |
+| AddGroupSeminorm.coe_zero, BoundedContinuousFunction.coe_zero, ContDiffMapSupportedIn.coe_zero, ContinuousLinearMap.coe_zero' |
+| AddGroupSeminorm.zero_apply, AlternatingMap.zero_apply, ContinuousLinearMap.zero_apply, ContinuousMap.zero_apply |
+| AlternatingMap.neg_apply, BoundedContinuousFunction.neg_apply, ContinuousLinearMap.neg_apply, ContinuousMap.inv_apply |
+| ArchimedeanOrder.of_symm_eq, MulArchimedeanOrder.of_symm_eq, OrderDual.toDual_symm_eq, Specialization.toEquiv_symm |
+| ArchimedeanOrder.val_of, MulArchimedeanOrder.val_of, OrderDual.ofDual_toDual, Specialization.ofEquiv_toEquiv |
+| ArchimedeanOrder.val_symm_eq, MulArchimedeanOrder.val_symm_eq, OrderDual.ofDual_symm_eq, Specialization.ofEquiv_symm |
+| BoundedContinuousFunction.coe_neg, ContDiffMapSupportedIn.coe_neg, ContinuousLinearMap.coe_neg', ContinuousMap.coe_inv |
+| ArchimedeanOrder.of_val, MulArchimedeanOrder.of_val, OrderDual.toDual_ofDual, Specialization.toEquiv_ofEquiv |
+| OrderDual.ofDual_inj, Specialization.ofEquiv_inj, SymAlg.unsym_inj, Topology.WithLawson.ofLawson_inj |
+| OrderDual.toDual_inj, Specialization.toEquiv_inj, SymAlg.sym_inj, Topology.WithLawson.toLawson_inj |
+| BoundedContinuousFunction.sum_apply, ContinuousAlternatingMap.sum_apply, ContinuousLinearMap.sum_apply, ContinuousMap.sum_apply |
+| BoundedContinuousFunction.coe_sum, ContinuousLinearMap.coe_sum', ContinuousMap.coe_sum, FunLike.coe_sum |
+| FunLike.coeAddMonoidHom_apply, MeasureTheory.OuterMeasure.coeFnAddMonoidHom_apply, MeasureTheory.VectorMeasure.coeFnAddMonoidHom_apply, MultilinearMap.coeAddMonoidHom_apply |
+| OnePoint.coe_eq_coe, OnePoint.some_eq_iff, WithBot.coe_eq_coe, WithBot.coe_inj |
+| AddHom.injective_pi, AddHom.pi_injective, MulHom.injective_pi, MulHom.pi_injective |
+| Bot.ext, CategoryTheory.Codiscrete.ext, CategoryTheory.Discrete.ext, CategoryTheory.LocallyDiscrete.ext |
+
+## Docstring keywords
+
+| namespace | keywords |
+| --- | --- |
+| CategoryTheory | category 600, functor 286, adjoint 108, monoidal 89, categories 75, presheaf 51 |
+| CategoryTheory.Functor | functor 665, categories 99, category 59, monoidal 45, natural transformation 31, adjoint 24 |
+|  | category 152, functor 83, adjoint 52, groupoid 37, restriction 35, sheaf 32 |
+| CategoryTheory.Limits | functor 271, category 142, categories 24, natural transformation 11, adjoint 9, categorical 9 |
+| CategoryTheory.Adjunction | adjunction 105, adjoint 55, functor 29, monoidal 15, categories 5, category 3 |
+| CategoryTheory.Sheaf | sheaf 68, functor 21, sheaves 18, presheaf 14, category 8, adjunction 7 |
+| CategoryTheory.Equivalence | categories 58, functor 43, monoidal 19, category 11, sheaf 5, adjunction 4 |
+| PresheafOfModules | presheaf 47, functor 36, category 14, restriction 10, sheaf 10, adjunction 4 |
+| TopCat.Presheaf | presheaf 46, sheaf 36, category 13, functor 11, restriction 6, sheaves 4 |
+| CategoryTheory.ObjectProperty | category 49, functor 29, monoidal 13, categories 8, stable under 8, localization 2 |
+| CategoryTheory.Presheaf | presheaf 36, functor 25, category 17, sheaf 14, natural transformation 6, adjoint 3 |
+| CategoryTheory.MorphismProperty | category 33, stable under 25, functor 21, localization 12, monoidal 8, functorial 4 |
+| SheafOfModules | sheaves 33, sheaf 26, functor 23, restriction 6, category 5, adjunction 3 |
+| CategoryTheory.GrothendieckTopology | category 22, functor 18, sheaf 18, sheaves 12, site 8, presheaf 6 |
+| AlgebraicGeometry | sheaf 18, presheaf 15, functor 14, restriction 12, category 8, localization 8 |
+| CategoryTheory.Localization | localization 32, functor 29, categories 12, natural transformation 8, category 8, stable under 2 |
+| CategoryTheory.MonoidalCategory | functor 30, monoidal 29, category 23, categories 3, restriction 1, stable under 1 |
+| CategoryTheory.Presieve | sheaf 53, presheaf 23, category 5, functor 3, restriction 2 |
+| CategoryTheory.Over | functor 34, category 18, adjoint 10, categories 8, natural transformation 3, adjunction 2 |
+| CategoryTheory.Functor.Elements | functor 35, category 30, presheaf 10, categories 2 |

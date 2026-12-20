@@ -6,9 +6,9 @@ Scope `project`; statement facet: signature (fallback: binder roles guessed).
 
 | family | kind | score | gaps | no instance | users |
 | --- | --- | --- | --- | --- | --- |
+| TauCeti.SmoothEmbedding | shape | 85.25 | copy–tensor×, of_function–id, tensor×–id, map–act.id, comap–act.id, map–comap | False | 77 |
 | TauCeti.TopologicalGroupExtension | shape | 77.94 | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap | False | 22 |
 | TauCeti.Diffeology.DSmoothEquiv | shape | 62.92 | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× | True | 67 |
-| TauCeti.SmoothEmbedding | shape | 60.69 | copy–tensor×, tensor×–id, map–act.id, comap–act.id, map–comap | False | 49 |
 | TauCeti.AInfinityAlgebra | shape | 55.4 | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap | False | 14 |
 | TauCeti.KnotCobordism | shape | 52.46 | inverse–comp, map–act.comp, map–act.id, comap–act.comp, comap–act.id | False | 17 |
 | TauCeti.Isogeny | shape | 46.92 | inverse–id | True | 357 |
@@ -16,55 +16,55 @@ Scope `project`; statement facet: signature (fallback: binder roles guessed).
 | TauCeti.LinearHomotopyEquiv | shape | 37.93 | comp–id, inverse–comp, inverse–id | True | 21 |
 | TauCeti.ContinuousRep | shape | 35.08 | map–act.comp, map–act.id | False | 99 |
 | TauCeti.CrossedSystem | shape | 34.37 | comap–act.comp, comap–act.id, map–comap | False | 51 |
+| TauCeti.HolderSpace | shape | 33.87 | unit–map, map–act.id | False | 69 |
 | TauCeti.GradedExactEquiv | shape | 33.82 | comp–id, inverse–comp, inverse–id | True | 9 |
 | TauCeti.StagedPartial | shape | 31.7 | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap | False | 7 |
 | TauCeti.PairColorSystem | shape | 31.27 | map–act.comp, map–act.id, map–comap | False | 16 |
-| TauCeti.Comodule.Hom | shape | 29.23 | projection–pairing, pairing–comp | False | 140 |
+| TauCeti.Comodule.Hom | shape | 29.48 | projection–pairing, pairing–comp | False | 147 |
 | TauCeti.GradedPairEquiv | shape | 28.68 | comp–id, inverse–comp, inverse–id | True | 10 |
 | TauCeti.SquareZeroExtension | shape | 28.45 | map–act.comp, map–act.id | False | 42 |
 | TauCeti.DGRightModuleCat | shape | 28.04 | comap–act.comp | False | 207 |
 | TauCeti.FiberHomotopyEquiv | shape | 27.68 | comp–id, inverse–comp, inverse–id | True | 9 |
 | TauCeti.ProfiniteGroupExtension | shape | 27.34 | map–act.comp, map–act.id | False | 19 |
-| TauCeti.CospanDbl.Cospan | shape | 26.69 | comp–id | True | 35 |
 
 ## Families by shape
 
 | family | roles | acting |
 | --- | --- | --- |
-| → | codiagonal: 1, comp: 2, copairing: 2, copy: 2, discard: 1, pairing: 1, projection: 1, swap×: 4, swap⊕: 3 |  |
+| → | codiagonal: 1, comp: 2, copairing×: 1, copairing⊕: 2, copy: 2, discard: 1, pairing: 1, projection: 1, swap×: 4, swap⊕: 3 |  |
+| TauCeti.SmoothEmbedding | comap: 1, copy: 1, id: 1, injection×: 1, injection⊕: 2, map: 1, of_function: 1, tensor×: 1 | → |
+| TauCeti.Comodule.Hom | comp: 1, copairing×: 1, id: 1, injection×: 2, map: 1, pairing: 1, projection: 2 | →ₗc[·] |
 | TauCeti.Diffeology.DSmoothEquiv | associator×: 1, comp: 1, id: 1, inverse: 1, projection: 2, swap×: 1, tensor×: 1 |  |
-| TauCeti.SmoothEmbedding | comap: 1, copy: 1, id: 1, injection: 2, map: 1, tensor×: 1 | → |
-| LinearMap | comp: 1, inverse: 1, map: 1, projection: 2, swap×: 4 | Subalgebra |
-| TauCeti.Comodule.Hom | comp: 1, id: 1, map: 1, pairing: 1, projection: 2 | →ₗc[·] |
+| LinearMap | comp: 1, injection×: 1, inverse: 1, map: 1, projection: 2, swap×: 4 | Subalgebra |
 | TauCeti.StrictPseudoDoubleFunctor | comp: 1, copy: 1, id: 1, pairing: 1, projection: 2 |  |
+| ContMDiffAddMonoidMorphism | comp: 1, id: 1, injection×: 2, projection: 2 |  |
+| ContMDiffMonoidMorphism | comp: 1, id: 1, injection×: 2, projection: 2 |  |
 | ContinuousLinearMap | inverse: 4, map: 5, projection: 2, swap×: 4 | → |
+| Equiv | codiagonal: 1, injection×: 4, injection⊕: 1, swap×: 2 |  |
+| Matrix | comap: 3, copairing×: 1, map: 2, of_function: 5 | →, ↪ |
 | TauCeti.CoefficientSemifieldHom | comp: 1, id: 1, pairing: 1, projection: 2 |  |
+| TauCeti.Isoclinism | comp: 1, id: 1, injection×: 1, inverse: 1 |  |
 | TauCeti.KnotCobordism | comap: 1, comp: 1, inverse: 1, map: 1 | TauCeti.SmoothEmbedding.Concordance |
-| ContMDiffAddMonoidMorphism | comp: 1, id: 1, projection: 2 |  |
-| ContMDiffMonoidMorphism | comp: 1, id: 1, projection: 2 |  |
+| AddMonoidHom | id: 2, injection×: 3, projection: 2 |  |
 | ContinuousMulEquiv | discard: 1, projection: 1, tensor×: 1 |  |
-| Equiv | codiagonal: 1, injection: 1, swap×: 2 |  |
-| TauCeti.AdjointableMap | comp: 1, id: 1, inverse: 1 |  |
-| TauCeti.AlgebraicGeometry.RigidifiedIso | comp: 1, id: 1, inverse: 1 |  |
-| TauCeti.CStarModuleUnitary | comp: 1, id: 1, inverse: 1 |  |
-| TauCeti.ContinuousRep | comap: 1, map: 1, pairing: 1 | →ₜ* |
-| TauCeti.DFAO | comap: 1, map: 1, tensor×: 1 | → |
-| TauCeti.ExactEquiv | comp: 1, id: 1, inverse: 1 |  |
-| TauCeti.FiberHomotopyEquiv | comp: 1, id: 1, inverse: 1 |  |
+| Flow | injection×: 1, map: 1, pairing: 1 | ≃ₜ |
+| LieModuleHom | injection×: 2, pairing: 1, projection: 2 |  |
+| LinearMap.BilinForm | copy: 1, injection×: 2, pairing: 1 |  |
+| MeasureTheory.Measure | bind: 1, comap: 1, map: 1 | →, →* |
 
 ## Interaction gaps
 
 | family | pairs with no theorem |
 | --- | --- |
+| MeasureTheory.Measure | bind–map, map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap |
+| TauCeti.SmoothEmbedding | copy–tensor×, of_function–id, tensor×–id, map–act.id, comap–act.id, map–comap |
 | → | copy–comp, discard–comp, copy–discard, copy–swap×, projection–pairing, pairing–comp |
 | AddGroupExtension | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap |
 | GroupExtension | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap |
-| MeasureTheory.Measure | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap |
 | TauCeti.AInfinityAlgebra | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap |
 | TauCeti.Forcing.CompletionMap | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap |
 | TauCeti.KnotCobordism | inverse–comp, map–act.comp, map–act.id, comap–act.comp, comap–act.id |
 | TauCeti.SkewAdjointCliffordSystem | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap |
-| TauCeti.SmoothEmbedding | copy–tensor×, tensor×–id, map–act.id, comap–act.id, map–comap |
 | TauCeti.StagedPartial | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap |
 | TauCeti.TopologicalGroupExtension | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap |
 | TauCeti.Diffeology.DSmoothEquiv | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× |
@@ -94,13 +94,13 @@ Scope `project`; statement facet: signature (fallback: binder roles guessed).
 | TauCeti.TLDiagram | 98 | 39 | TauCeti.PlanarMatching (26), TauCeti.PlanarMatching.nested (22), TauCeti.PlanarMatching.append (15), TauCeti.PlanarMatching.glueMiddleCircles (14) |
 | TauCeti.Isogeny.Hom | 129 | 38 | TauCeti.Isogeny.comp (21), TauCeti.Isogeny.id (10), TauCeti.Isogeny.dual (8), WeierstrassCurve.Affine (2) |
 | TauCeti.FormalGroupHom | 66 | 36 | PowerSeries.subst (27), PowerSeries.X (21), PowerSeries.subst_X (6), PowerSeries.constantCoeff (5) |
+| TauCeti.SplitK0 | 310 | 34 | TauCeti.SplitK0 (19), TauCeti.splitRelations (15), TauCeti.PresentedK0.of (2) |
 | TauCeti.Stack.Stackification.Obj | 68 | 32 | CategoryTheory.Limits.cospan (27), CategoryTheory.Limits.WalkingCospan (27), CategoryTheory.Limits.pullback.condition (18), CategoryTheory.Pseudofunctor.DescentData.pullFunctor (12) |
 | CategoryTheory.Functor | 140 | 29 | CategoryTheory.InducedWideCategory (11), AugmentedSimplexCategory.inclusion (10), SimplexCategory.inclusion_obj_ordinalSumRightObj (7), SimplexCategory.ordinalSumRightObj (7) |
 | TauCeti.AlgebraicGeometry.EllipticCurveGeom | 71 | 29 | CategoryTheory.Limits.pullbackSection (18), CategoryTheory.Limits.HasPullback (12), CategoryTheory.Limits.pullback.snd (3) |
 | TauCeti.AlgebraicGeometry.PointedPrestableFamily | 90 | 28 | CategoryTheory.Limits.HasPullback (21), CategoryTheory.Limits.cospan (14), CategoryTheory.Limits.PullbackCone.mk (14), CategoryTheory.Limits.WalkingCospan (14) |
 | TauCeti.ContinuousRep | 82 | 26 | Continuous.snd (16), Continuous.fst (16), Representation.prod (8), IsOpenMap (2) |
-| TauCeti.OplaxDoubleFunctor | 51 | 26 | TauCeti.Globular (19), TauCeti.PrelaxDoubleFunctor.mapGlobular (12), TauCeti.Globular.comp (12), TauCeti.PseudoDoubleCategoryStruct.Cell.cast (10) |
-| ContRepresentation | 76 | 22 | ContinuousLinearMap.prodMap (15), ContinuousLinearMap.inl (9), ContinuousLinearMap.inr (9), ContinuousLinearMap.prod_ext (8) |
+| TauCeti.HolderSpace | 69 | 26 | TauCeti.holderSubmodule (20), nnHolderNorm (4), LipschitzWith.holderWith (3), BoundedContinuousFunction.const (3) |
 
 ## Name signatures
 

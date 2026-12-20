@@ -17,7 +17,8 @@ facet (pretty-printed binder types and conclusions) and are skipped without it.
                 map and comap, products of equivalences, monad), with the expected names absent
   shapes        (statement) definitions classified by the shape of their type: comp, id, tensor,
                 swap, associator, copy, discard, projection, pairing, inverse (for × and ⊕), map
-                and comap; grouped into families by the head of the morphism type
+                and comap, a function as a morphism (of_function), and a monad's unit, bind and
+                join; grouped into families by the head of the morphism type (of `M` for a monad)
   instances     declarations whose statement mentions an abstract class (Category, Monad,
                 GaloisConnection, Nucleus, ...) and whose value uses a family's operations
   interactions  (statement) pairs of operations that the detected structure requires to interact,
@@ -91,7 +92,11 @@ def match_kinds(cname):
 
 REQUIRED_PAIRS = ([("comp", "id"), ("inverse", "comp"), ("inverse", "id"), ("copy", "comp"),
                    ("discard", "comp"), ("copy", "discard"), ("copy", "swap×"), ("copy", "tensor×"),
-                   ("discard", "tensor×"), ("projection", "pairing"), ("pairing", "comp")]
+                   ("discard", "tensor×"), ("projection", "pairing"), ("pairing", "comp"),
+                   ("of_function", "comp"), ("of_function", "id"),
+                   # a monad: unit laws, associativity through `join`, naturality along `map`
+                   ("unit", "bind"), ("unit", "join"), ("bind", "join"), ("unit", "map"), ("join", "map"),
+                   ("bind", "map")]
                   + [(r + c, s) for c in "×⊕" for r, s in (("tensor", "comp"), ("tensor", "id"))]
                   + [(r + c, "tensor" + c) for c in "×⊕" for r in ("swap", "associator", "unitor")])
 MAP_PAIRS = [("map", "act.comp"), ("map", "act.id"), ("comap", "act.comp"), ("comap", "act.id"),
@@ -119,6 +124,8 @@ INFIX_HOMS = {"→": ("Function.comp", "id"), "⟶": ("CategoryTheory.CategorySt
               "→ᵃ[·]": ("AffineMap.comp", "AffineMap.id")}
 # an endomorphism with object arguments only is an identity only if it is named like one: otherwise
 # every `foo R M : M →ₗ[R] M` would be one
+# likewise a monad's unit `α → M α`: `Set.Ici`, `nhds` and `factors` have its shape
+UNIT_HINT = re.compile(r"^(pure|ret|return|dirac\w*|singleton|single|of|some|coe|const|mk|unit|η)$")
 ID_HINT = re.compile(r"^(id|refl|rfl|one|identity)$|^(id|refl)[A-Z_]|_id$|Id$")
 OPERATOR_HINT = re.compile(r"^(locally|localization|localize|closure|interior|hull|saturation|"
                            r"sheafif|stableInterior)", re.I)
@@ -388,8 +395,32 @@ def classify(rec):
                     roles.append(("comap", {"acting": ef[0], "family": hc, "acting_head": f.get("head")}))
         if roles:
             return roles
+    # a monad on a type constructor `M`, `α` a type variable of the declaration: unit `(a : α) : M α`,
+    # `bind (m : M α) (f : α → M β) : M β`, `join (m : M (M α)) : M α`
+    types = {b["name"] for b in binders if b.get("role") == "type"}
+    if hc is not None and ac and not is_infix(hc) and hc != "→" and ac[-1] in types:
+        tys = [strip(b["type"]) for b in explicit]
+        if tys == [ac[-1]]:
+            return [("unit", {})]
+        heads = [head_args(t) for t in tys]
+        if len(tys) == 1 and heads[0][0] == hc and heads[0][1][:-1] == ac[:-1] \
+                and heads[0][1][-1] == strip(concl):
+            return [("join", {})]
+        if len(tys) == 2:
+            for m, k in ((0, 1), (1, 0)):
+                hm, am = heads[m]
+                if hm == hc and am[:-1] == ac[:-1] and am[-1] in types and am[-1] != ac[-1] \
+                        and heads[k] == ("→", [am[-1], strip(concl)]):
+                    return [("bind", {})]
     if e is None:
         return roles
+    # a function as a morphism, `deterministic (f : α → β) (hf : Measurable f) : Kernel α β`: the other
+    # explicit arguments are about `f`
+    if not is_infix(e[0]):
+        for F in explicit:
+            if head_args(F["type"]) == ("→", [e[1], e[2]]) and all(
+                    F["name"] and F["name"] in tokens(b["type"]) for b in explicit if b is not F):
+                return [("of_function", {})]
     H, src, tgt, _ = e
     homs = [b for b in explicit if (endpoints(b["type"]) or (None,))[0] == H]
     others = [b for b in explicit if b not in homs]
@@ -483,7 +514,7 @@ def probe_shapes(ds, args, stmt):
         if i is None or ds.kind[i] != "definition" or not ds.in_scope(i, args.scope):
             continue
         for role, info in classify(rec):
-            if role == "id" and not ID_HINT.search(last(name)):
+            if role == "id" and not ID_HINT.search(last(name)) or role == "unit" and not UNIT_HINT.match(last(name)):
                 continue
             if role in ("map", "comap"):
                 # format 2 records the head constants (`conclusionHead`, binders' `head`): exact keys
@@ -492,8 +523,9 @@ def probe_shapes(ds, args, stmt):
                 fam[key][role].append(name)
                 maps.append({"decl": name, "role": role, "family": key, "acting": act})
             else:
-                e = endpoints(rec["conclusion"])
-                fam[rec.get("conclusionHead") or resolve(e[0], ns_of(name), ds.id)][role].append(name)
+                # a morphism type `H X Y`, or a monad's `M α`
+                h = head_args(rec["conclusion"])[0]
+                fam[rec.get("conclusionHead") or resolve(h, ns_of(name), ds.id)][role].append(name)
     out = []
     for key, roles in fam.items():
         acting = sorted({m["acting"] for m in maps if m["family"] == key})
@@ -805,8 +837,9 @@ def run(args):
 
 
 def self_test():
-    def roles(binders, concl):
+    def roles(binders, concl, types=()):
         return sorted(r for r, _ in classify({"binders": [
+            {"explicit": False, "role": "type", "name": t, "type": "Type"} for t in types] + [
             {"explicit": True, "role": "variable", "name": n, "type": t} for n, t in binders],
             "conclusion": concl}))
     assert head_args("Kernel α (β × γ)") == ("Kernel", ["α", "β × γ"])
@@ -823,6 +856,12 @@ def self_test():
     assert roles([("f", "Comodule.Hom R C M N"), ("A", "Subcomodule R C M")], "Subcomodule R C N") == ["map"]
     assert roles([("m", "α → β"), ("F", "Filter β")], "Filter α") == ["comap"]
     assert roles([("κ", "Kernel α β"), ("η", "Kernel α γ")], "Kernel α (β × γ)") == ["pairing"]
+    assert roles([("a", "α")], "Measure α", "α") == ["unit"]
+    assert roles([("m", "Measure α"), ("f", "α → Measure β")], "Measure β", "αβ") == ["bind"]
+    assert roles([("m", "Measure (Measure α)")], "Measure α", "α") == ["join"]
+    assert roles([("f", "α → β"), ("m", "Measure α")], "Measure β", "αβ") == ["map"]
+    assert roles([("f", "α → β"), ("hf", "Measurable f")], "Kernel α β", "αβ") == ["of_function"]
+    assert roles([("n", "ℕ"), ("a", "α")], "List α", "α") == []
     sig = {"text": "TauCeti.Isogeny.comp.{u_1} {F : Type u_1} [Field F] {W₁ W₂ W₃ : WeierstrassCurve.Affine F}\n"
                    "  (ψ : TauCeti.Isogeny W₂ W₃) (φ : TauCeti.Isogeny W₁ W₂) : TauCeti.Isogeny W₁ W₃",
            "refs": [[131, 146, "TauCeti.Isogeny"]]}

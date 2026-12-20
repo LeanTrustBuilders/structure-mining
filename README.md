@@ -104,7 +104,7 @@ published one: Tau Ceti's review site publishes one several times a day, as the 
 | Probe | Data | What it flags |
 | --- | --- | --- |
 | `names` | declaration names | namespaces whose definitions match a name signature (`comp`/`id`, `refl`/`symm`/`trans`, `map`/`comap`, `prodCongr`/`prodComm`/`prodAssoc`, `pure`/`bind`), with the conventional law names absent |
-| `shapes` | statement or signature facet | definitions classified by the shape of their type (comp, id, tensor, swap, associator, unitor, copy, discard, projection, pairing, inverse, for × and ⊕; map, comap), grouped by the head constant of the morphism type |
+| `shapes` | statement or signature facet | definitions classified by the shape of their type (comp, id, tensor, swap, associator, unitor, copy, discard, projection, pairing, inverse, for × and ⊕; map, comap; a function as a morphism, `Kernel.deterministic`; a monad's unit, `bind` and `join`, `Measure.dirac`, `Measure.bind`, `Measure.join`), grouped by the head constant of the morphism type, or of the type constructor for a monad |
 | `interactions` | statement edges | pairs of operations the structure requires to interact (projection and pairing, swap and tensor, map and the composition of the acting morphisms, …) with no theorem mentioning both |
 | `instances` | statement and term edges | abstract classes already instantiated with a family's operations (`Category`, `Functor`, `GaloisConnection`, `Nucleus`, …) |
 | `leak` | term edges | theorems about a family whose proofs use constants of the operations' definitions that their statements do not mention |
@@ -117,7 +117,9 @@ Without the statement facet, the shape probes read the `signature` facet (`Name.
 with the constants it names) and guess binder roles from the brackets. With neither, only `names`,
 `instances`, `parallel` and `docstrings` run. Facets are streamed, and only the rows of definitions
 and instances are kept. An endomorphism counts as an identity only if its name says so (`id`, `refl`,
-…), and the ranking keeps the families whose type is the project's own.
+…), and a map `α → M α` as a monad's unit only if its name says so (`pure`, `dirac`, `singleton`,
+`of`, …: `Set.Ici` and `nhds` have the shape too). The ranking keeps the families whose type is the
+project's own.
 
 ## Results on Tau Ceti
 
@@ -126,11 +128,11 @@ and instances are kept. An endomorphism counts as an identity only if its name s
 
 | Surfaced | Count |
 | --- | --- |
-| families recognized by shape | 459, 364 of them keyed by a Tau Ceti type |
-| Tau Ceti families with a pair of operations no lemma relates | 114 (218 pairs: 164 `map`/`comap` functoriality, 45 groupoid laws, 9 monoidal, products, copy) |
+| families recognized by shape | 490, 376 of them keyed by a Tau Ceti type |
+| Tau Ceti families with a pair of operations no lemma relates | 112 (218 pairs: 162 `map`/`comap` functoriality, 45 groupoid laws, 9 monoidal, products, copy; `HolderSpace.const` and `map`; `SmoothEmbedding.ofIsSmoothEmbedding` and the identity) |
 | families with composition and identity but no `Category`-style instance | 57 of 87 |
 | equal statements under different names | 338 groups, 828 declarations |
-| ranked candidates | 689, 42 of them scoring at least 20 |
+| ranked candidates | 689, 43 of them scoring at least 20 |
 
 Checked against the dataset:
 
@@ -147,6 +149,24 @@ Checked against the dataset:
 - Equal statements: `Fact (0 < 2π)`, `Fact (Nat.Prime 7)` and `finiteDimensional_of_finrank_eq_four`
   are each proved in four namespaces.
 
+## Results on Mathlib
+
+[`results/mathlib-0c200c9.md`](results/mathlib-0c200c9.md) is the report on Mathlib `0c200c9`
+(333,301 declarations, from `mathlib-datasets`, with the statement facet; 20 s, 1.4 GB). It checks
+what the probes see where the structure is known:
+
+- `ProbabilityTheory.Kernel` (rank 32 of 953): composition, identity, copy, discard, swap, tensor and
+  pairing; `map` and `comap` along functions; `deterministic`, a function as a kernel; and the
+  `CopyDiscardCategory` instance on `SFinKer` (`instances`). Not seen: the associator and unitors,
+  written as `deterministic` of measurable equivalences, and the conditions (`IsMarkovKernel`,
+  `IsSFiniteKernel`) under which the laws hold.
+- `MeasureTheory.Measure`: the Giry monad, with `dirac`, `bind`, `join` and `map`, and theorems relating
+  each of the six pairs (unit and `bind`: 4; `bind` and `map`: 15; …).
+- New gaps of the monad roles: `ProbabilityMeasure` (`diracProba` and `map`), `Filter` (`join` with
+  `bind` and with `map`), `Multiset` (`bind` and `join`), `Computation` (`join` with `pure`, `bind`
+  and `map`). Monads whose lemmas use the class's `pure` and `>>=` (`Trunc`, `PLift`, `Semiquot`) show
+  gaps that are not.
+
 ## Tier 2: the laws, checked by Lean
 
 `tier2/tier2.py` checks the laws of the API templates on the top families of the ranking, in a built
@@ -161,8 +181,13 @@ syntactically (`𝟙ₜ X` puts `X` into the identity's application): a function
 would need instances on a bound `X`.
 
 ```
-python3 -I tier2/tier2.py generate --dataset DIR --probes report.json --out WORK --top 40
+python3 -I tier2/tier2.py generate --dataset DIR --probes report.json --out WORK --top 40 --kinds axiom
 python3 -I tier2/tier2.py run --project CHECKOUT --work WORK --jobs 1
+# the API entries, where the axioms of their block hold (see below), added to the run
+python3 -I tier2/tier2.py generate --dataset DIR --probes report.json --out ENTRIES --kinds entry \
+    --after WORK/results.json
+python3 -I tier2/tier2.py run --project CHECKOUT --work ENTRIES --jobs 1
+python3 -I tier2/tier2.py merge --base WORK --update ENTRIES
 python3 -I tier2/tier2.py report --work WORK --probes report.json --md tier2.md
 ```
 
@@ -202,11 +227,9 @@ laws of `dgCompZero`, associativity of linear homotopy equivalences (which `ext 
 `add_assoc`), and the product and biproduct laws of comodule morphisms. Of the 87 tier 0 gaps these
 templates test, 86 have a law that no lemma states.
 
-The laws are the templates' axioms only, so the derived entries (`inv_inv`, `dual_id`, `lift_comp`)
-are no longer checked: they follow from the axioms, and an agent instantiating the template gets
-them. Before the laws came from the templates, a table in `tier2.py` stated 220 laws; of the 135
-laws both versions state, 128 have the same outcome, 6 more are proved by `rfl`, and one more is
-proved (that associativity, by the `abel` step).
+Before the laws came from the templates, a table in `tier2.py` stated 220 laws; of the 135 laws
+both versions state, 128 have the same outcome, 6 more are proved by `rfl`, and one more is proved
+(that associativity, by the `abel` step).
 
 Most of the 58 laws not proved are false as equalities and hold up to isomorphism: the groupoid
 laws of equivalences of categories (`GradedExactEquiv`, `ExactEquiv`) and of homotopy equivalences,
@@ -215,6 +238,29 @@ new twisted product. Some are true and beyond the tactics: associativity of `dgC
 needs the degree equations of `dgComp_assoc`, and the extensionality laws of comodule morphisms
 (`hom_ext`, `hom_ext'`) and their biproduct identity, which the pilot proved in a few lines each.
 For the families of the first kind the template to match is `Sameness`, or a bicategory.
+
+### API entries
+
+The templates' derived theorems whose statements use only the notations (`inv_inv`, `dual_id`,
+`map_comp'`, `lift_comp`; not those about the template's own definitions, such as `Mono` or
+`prodMap`) are the API an instance gets for free. `generate --kinds entry --after RESULTS` states
+them as entries, for each family and block where all the axioms of the block hold in the earlier
+run: the entries follow from the axioms, so `inv_comp_cancel_left` is not asked of a dual that is
+not an inverse, nor `map_mono` of fibres with no order. The question for an entry is only whether a
+lemma states it, so the checker does not unfold there, and every outcome but `present` means the
+library lacks it. `merge` adds the entries to the run, and `report` counts them apart.
+
+On Tau Ceti `7a603b6`, 273 entries apply in 29 of the 40 families (10 minutes). 34 are stated by a
+lemma. 88 are proved by a tactic but stated by none, and 151 need the template's proof from the
+axioms (`cancel_left`, `inv_eq_of_comp_eq_id`, `map_injective_of_retraction`). `Isogeny` states
+none of its 8 (`dual_id`, `dual_inj`, `dual_eq_iff_eq_dual`, …); `Diffeology.DSmoothEquiv` states 4
+of 22 (`symm_symm`, `symm_refl`, `symm_trans`), and lacks the cancellation lemmas. The functoriality
+of `map` and `comap` as equations of functions (`map_comp'`, `comap_comp'`) is stated once in 30
+checks, though `rfl`, `ext <;> simp` or an extensionality lemma proves 22 of them. With the
+entries, all 87 tier 0 gaps that the templates test are confirmed.
+
+Tier 2 ran on the ranking before the monad roles of tier 0, which moved `HolderSpace` (a `const`
+with no lemma relating it to `map`) into the top 40 and `FactorSet` out of it.
 
 ### Up to a sameness
 
@@ -253,7 +299,7 @@ and unitors are fields of an instance, which this detection does not see.
 | Tau Ceti `8befae0`, without | 97,944 | 4 s | 0.5 GB |
 | LeanMachineLearning `d707a02` | 2,753 | 0.5 s | 0.07 GB |
 | Tau Ceti `7a603b6`, signature fallback | 1,159,860 | 1.5 min | 6.4 GB |
-| Mathlib `0c200c9` (v4.37.0-rc2, from `mathlib-datasets`) | 333,301 | 15 s | 1.4 GB |
+| Mathlib `0c200c9` (v4.37.0-rc2, from `mathlib-datasets`) | 333,301 | 20 s | 1.4 GB |
 
 ## Known noise
 
