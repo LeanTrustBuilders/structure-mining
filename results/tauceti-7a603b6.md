@@ -36,12 +36,12 @@ Scope `project`; statement facet: signature (fallback: binder roles guessed).
 | TauCeti.Comodule.Hom | comp: 1, copairing×: 1, id: 1, injection×: 2, map: 1, pairing: 1, projection: 2 | →ₗc[·] |
 | TauCeti.Diffeology.DSmoothEquiv | associator×: 1, comp: 1, id: 1, inverse: 1, projection: 2, swap×: 1, tensor×: 1 |  |
 | LinearMap | comp: 1, injection×: 1, inverse: 1, map: 1, projection: 2, swap×: 4 | Subalgebra |
+| Matrix | comap: 3, copairing×: 1, inverse: 1, map: 2, of_function: 5 | →, ↪ |
 | TauCeti.StrictPseudoDoubleFunctor | comp: 1, copy: 1, id: 1, pairing: 1, projection: 2 |  |
 | ContMDiffAddMonoidMorphism | comp: 1, id: 1, injection×: 2, projection: 2 |  |
 | ContMDiffMonoidMorphism | comp: 1, id: 1, injection×: 2, projection: 2 |  |
 | ContinuousLinearMap | inverse: 4, map: 5, projection: 2, swap×: 4 | → |
 | Equiv | codiagonal: 1, injection×: 4, injection⊕: 1, swap×: 2 |  |
-| Matrix | comap: 3, copairing×: 1, map: 2, of_function: 5 | →, ↪ |
 | TauCeti.CoefficientSemifieldHom | comp: 1, id: 1, pairing: 1, projection: 2 |  |
 | TauCeti.Isoclinism | comp: 1, id: 1, injection×: 1, inverse: 1 |  |
 | TauCeti.KnotCobordism | comap: 1, comp: 1, inverse: 1, map: 1 | TauCeti.SmoothEmbedding.Concordance |
@@ -109,10 +109,10 @@ Scope `project`; statement facet: signature (fallback: binder roles guessed).
 | TauCeti.ParabolicC2HolderSpace.timeExtension |  | 77 | 31 | TauCeti.ParabolicC2HolderSpace.hasSpatialFDerivAt (32/0), TauCeti.ParabolicSpaceTime.time_slabMk (31/0), TauCeti.ParabolicC2HolderSpace.hasSpatialSecondFDerivAt (30/0), TauCeti.ParabolicSpaceTime.space_slabMk (22/0) |
 | TauCeti.AdditiveGroup.groupScheme |  | 76 | 49 | TauCeti.CommHopfAlgCat.isClosedImmersion_eqToHom_comp_hopfSpec_map_comp_eqToHom_iff (11/0), TauCeti.CommHopfAlgCat.isClosedImmersion_eqToHom_comp_hopfSpec_map_iff (10/0), TauCeti.CommHopfAlgCat.pointMulEquivOfPresentation_mapDomain (10/0), CommHopfAlgCat.hom_ext_of_preimage_unop_eq (7/0) |
 | TauCeti.serreKostantForm |  | 65 | 20 | TauCeti.MinusculeWeightTable.isNilpotent_rep_serreRootGenerator (54/0), TauCeti.MinusculeWeightTable.rep_kostantForm_mem_lattice (18/0), TauCeti.E6Minuscule.coe_rootSubgroupPoints (12/0), _private.TauCeti.Algebra.Lie.E6.Minuscule.Realization.0.TauCeti.E6Minuscule.rootAction_eq (5/0) |
-| TauCeti.DiagonalizableGroup.groupScheme |  | 59 | 40 | CommHopfAlgCat.hom_ext_of_preimage_unop_eq (6/0), CommHopfAlgCat.preimage_unop_comp_eq_of_hopfSpec_map_comp_eq (6/0), TauCeti.CommHopfAlgCat.isClosedImmersion_eqToHom_comp_hopfSpec_map_iff (5/0), TauCeti.CommHopfAlgCat.hopfSpec_map_comp_quotientSpecι (5/0) |
+| TauCeti.DiagonalizableGroup.groupScheme |  | 59 | 40 | CommHopfAlgCat.hom_ext_of_preimage_unop_eq (6/0), CommHopfAlgCat.preimage_unop_comp_eq_of_hopfSpec_map_comp_eq (6/0), TauCeti.CommHopfAlgCat.hopfSpec_map_comp_quotientSpecι (5/0), TauCeti.CommHopfAlgCat.isClosedImmersion_eqToHom_comp_hopfSpec_map_iff (5/0) |
 | TauCeti.GeneralLinear.groupScheme |  | 59 | 44 | TauCeti.CommHopfAlgCat.quotientSpecMapOfLe_comp_quotientSpecι (14/0), TauCeti.CommHopfAlgCat.eqToHom_comp_quotientSpecι (13/0), TauCeti.CommHopfAlgCat.pointMulEquivOfPresentation_mapDomain (10/0), TauCeti.CommHopfAlgCat.isClosedImmersion_hopfSpec_map_comp_eqToHom_iff (6/0) |
 | TauCeti.GroupPresentation.relators |  | 59 | 26 | TauCeti.Relator.toWord_mul (52/0), TauCeti.Relator.toWord_gen (52/0), TauCeti.Relator.toWord_pow (52/0), TauCeti.Relator.toWord_inv (48/0) |
-| TauCeti.dgCompZero | TauCeti.DGHom | 54 | 25 | TauCeti.DGHomotopyCategory.homOf_comp_eq_homOf_of_dgComp_eq (9/0), TauCeti.dgComp_zero (7/0), TauCeti.dgComp_dgId (7/0), TauCeti.DGTwistedObject.dgDifferential_coneHomOfHomotopy_dgId_zero (3/0) |
+| TauCeti.dgCompZero | TauCeti.DGHom | 54 | 25 | TauCeti.DGHomotopyCategory.homOf_comp_eq_homOf_of_dgComp_eq (9/0), TauCeti.dgComp_zero (7/0), TauCeti.dgComp_dgId (7/0), TauCeti.DGFullSubcategory.dgComp_eq (3/0) |
 | TauCeti.SymplecticForm.floerSobolevOperator |  | 50 | 31 | TauCeti.SymplecticForm.memLp_endModelRotation_and_floerJetCoeff_of_contDiff (17/0), TauCeti.jetOperator_comp_comp_operatorMultiplication_eq_id (15/0), TauCeti.Floer.PSSPlane.memLp_endRotation_and_floerJetCoeff (12/0), TauCeti.SymplecticForm.finiteDimensional_ker_jetOperator_floerConformalJetCoeff (8/0) |
 | TauCeti.jacobiGlaisherTau |  | 48 | 8 | TauCeti.nevilleTheta_undef (19/0), TauCeti.nevilleTheta_n_add_mul_nevilleTheta_n_sub (7/0), TauCeti.nevilleTheta_n_zero (5/0), TauCeti.nevilleTheta_n (4/0) |
 | TauCeti.perimeter |  | 48 | 33 | TauCeti.variationMeasure_preimage_coe (7/0), TauCeti.weightedVariation_eq_lintegral_variationMeasure (5/0), TauCeti.locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary (4/0), TauCeti.variationMeasure_eq_zero_of_not (3/0) |
@@ -121,11 +121,174 @@ Scope `project`; statement facet: signature (fallback: binder roles guessed).
 | TauCeti.QuantizedEnvelopingAlgebra.simpleK |  | 38 | 11 | TauCeti.QuantizedEnvelopingAlgebra.k_mul_k (19/0), TauCeti.QuantizedEnvelopingAlgebra.k_zero (19/0), TauCeti.QuantizedEnvelopingAlgebra.k_mul_e_mul_k_neg (18/0), TauCeti.QuantizedEnvelopingAlgebra.k_mul_f_mul_k_neg (18/0) |
 | TauCeti.QuantizedEnvelopingAlgebra.simpleKInv |  | 38 | 11 | TauCeti.QuantizedEnvelopingAlgebra.k_mul_k (20/0), TauCeti.QuantizedEnvelopingAlgebra.k_zero (19/0), TauCeti.QuantizedEnvelopingAlgebra.k_mul_e_mul_k_neg (18/0), TauCeti.QuantizedEnvelopingAlgebra.k_mul_f_mul_k_neg (18/0) |
 | TauCeti.PrelaxDoubleFunctor.mapGlobular |  | 37 | 13 | TauCeti.PseudoDoubleCategoryStruct.Cell.cast_rfl (18/0), TauCeti.PseudoDoubleCategory.vcomp_cast_left (11/0), TauCeti.PseudoDoubleCategory.vcomp_cast_right (10/0), TauCeti.SpanDbl.cell_cast_hom (3/0) |
-| TauCeti.RoughForm.wedge |  | 35 | 23 | TauCeti.RoughForm.wedgeWith_apply' (21/0), TauCeti.RoughForm.tsupport_wedgeWith_subset_right (4/0), ContinuousAlternatingMap.pairedWedge_smul_wedgePow_of_eq_smul (2/0), TauCeti.SmoothForm.coe_wedgeWith (2/0) |
+| TauCeti.RoughForm.wedge |  | 35 | 23 | TauCeti.RoughForm.wedgeWith_apply' (21/0), TauCeti.RoughForm.tsupport_wedgeWith_subset_right (4/0), TauCeti.SmoothForm.coe_wedgeWith (2/0), ContinuousAlternatingMap.pairedWedge_smul_wedgePow_of_eq_smul (2/0) |
 | WeierstrassCurve.Affine.genericY |  | 34 | 24 | TauCeti.CoordinatePullback.yCoord_tautologicalPoint (5/0), TauCeti.Isogeny.fieldPullback_algebraMap (5/0), TauCeti.Place.valuation_infinity (3/0), WeierstrassCurve.Affine.infinityPlace.mk_Y (3/0) |
 | TauCeti.CommHopfAlgCat.quotientSpecι |  | 33 | 26 | CommHopfAlgCat.mkQuotient_surjective (3/0), CommHopfAlgCat.Hom.comp_quotientIsoOfKerOfSurjectiveEq_inv (2/0), CommHopfAlgCat.mkQuotient_eq_zero_iff (2/0), TauCeti.SpecialOrthogonal.inclusion_eq_eqToHom_comp_hopfSpec_map (2/0) |
 | TauCeti.localHomologyRestriction |  | 32 | 23 | TopPair.ofSubsetMap_fst (9/0), TopPair.singularHomologyMap_comp_uliftIntSingularHomologyIso_hom (5/0), TopPair.singularCubicalHomologyIso_inv_naturality (4/0), TauCeti.LocalCoefficientSystem.twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom (4/0) |
 | WeierstrassCurve.Affine.genericX |  | 32 | 23 | TauCeti.Isogeny.fieldPullback_algebraMap (10/0), TauCeti.CoordinatePullback.xCoord_tautologicalPoint (7/0), WeierstrassCurve.Affine.CoordinateRing.mk_C_eq_algebraMap (6/0), TauCeti.CoordinatePullback.tautologicalPoint_ne_zero (5/0) |
+
+## Pattern: action
+
+| definition | laws stated | not stated |
+| --- | --- | --- |
+| AbsoluteValue.nonarchRpow | composition: AbsoluteValue.nonarchRpow_nonarchRpow; identity: AbsoluteValue.nonarchRpow_one |  |
+| BialgHom.conjCocharacter | composition: BialgHom.conjCocharacter_conjCocharacter; identity: BialgHom.conjCocharacter_one |  |
+| BialgHom.powCocharacter | composition: BialgHom.powCocharacter_powCocharacter; identity: BialgHom.powCocharacter_one |  |
+| BoundedContinuousFunction.dilate | composition: BoundedContinuousFunction.dilate_dilate; identity: BoundedContinuousFunction.dilate_one |  |
+| Bundle.ContMDiffRiemannianMetric.rescale | composition: Bundle.ContMDiffRiemannianMetric.rescale_rescale; identity: Bundle.ContMDiffRiemannianMetric.rescale_one |  |
+| Composition.collapse | composition: Composition.collapse_collapse; identity: Composition.collapse_one, Composition.collapse_zero |  |
+| ContDiffMapSupportedIn.modulate | composition: ContDiffMapSupportedIn.modulate_modulate; identity: ContDiffMapSupportedIn.modulate_zero |  |
+| ContinuousLinearMap.shiftedForm | composition: ContinuousLinearMap.shiftedForm_shiftedForm; identity: ContinuousLinearMap.shiftedForm_zero |  |
+| Flow.ClosedOrbit.iterate | composition: Flow.ClosedOrbit.iterate_iterate; identity: Flow.ClosedOrbit.iterate_one |  |
+| FormalGroup.rescale | composition: FormalGroup.rescale_rescale; identity: FormalGroup.rescale_one |  |
+| GroupExtension.Section.gauge | composition: GroupExtension.Section.gauge_gauge; identity: GroupExtension.Section.gauge_one |  |
+| HeckeRing.GL2.heckeSlashSum | composition: HeckeRing.GL2.heckeSlashSum_heckeSlashSum; identity: HeckeRing.GL2.heckeSlashSum_zero |  |
+| HeckeRing.GL2.heckeSlashUpperTri | composition: HeckeRing.GL2.heckeSlashUpperTri_heckeSlashUpperTri; identity: HeckeRing.GL2.heckeSlashUpperTri_one, HeckeRing.GL2.heckeSlashUpperTri_zero |  |
+| HeckeRing.GL2.twistedHeckeSlashSum | composition: HeckeRing.GL2.twistedHeckeSlashSum_twistedHeckeSlashSum; identity: HeckeRing.GL2.twistedHeckeSlashSum_one, HeckeRing.GL2.twistedHeckeSlashSum_zero |  |
+| Ideal.factorialIdempotent | composition: Ideal.factorialIdempotent_factorialIdempotent; identity: Ideal.factorialIdempotent_one, Ideal.factorialIdempotent_zero |  |
+| LinearMap.handleSlide | composition: LinearMap.handleSlide_handleSlide; identity: LinearMap.handleSlide_zero |  |
+| LinearPMap.posPow | composition: LinearPMap.posPow_posPow; identity: LinearPMap.posPow_one, LinearPMap.posPow_zero |  |
+| LinearPMap.subScalar | composition: LinearPMap.subScalar_subScalar; identity: LinearPMap.subScalar_zero |  |
+| Matrix.torusMap | composition: Matrix.torusMap_torusMap; identity: Matrix.torusMap_one |  |
+| MeasureTheory.Measure.powerBias | composition: MeasureTheory.Measure.powerBias_powerBias; identity: MeasureTheory.Measure.powerBias_zero |  |
+
+## Pattern: curry
+
+| definition | laws stated | not stated |
+| --- | --- | --- |
+| TauCeti.Diffeology.DSmoothMap.curry | uncurry: TauCeti.Diffeology.DSmoothMap.curry_uncurry, TauCeti.Diffeology.DSmoothMap.uncurry_curry |  |
+| ZeroAtInftyContinuousMap.curry | uncurry: ZeroAtInftyContinuousMap.curry_uncurry, ZeroAtInftyContinuousMap.uncurry_curry |  |
+| LocallyConstant.curryEquiv |  | uncurry |
+| LocallyConstant.curryLinearEquiv |  | uncurry |
+| TauCeti.Diffeology.DSmoothMap.curryEquiv |  | uncurry |
+| TauCeti.bundleTensorAssocEquiv |  | uncurry |
+| ZeroAtInftyContinuousMap.curryEquiv |  | uncurry |
+
+## Pattern: filter
+
+| definition | laws stated | not stated |
+| --- | --- | --- |
+| TauCeti.GaloisRep.mostFrobenii |  | transitive, eventual equality |
+| TauCeti.GaloisRep.mostFrobeniiAt |  | transitive, eventual equality |
+| TauCeti.GaloisRep.mostFrobeniiOf |  | transitive, eventual equality |
+| TauCeti.Manifold.ae |  | transitive, eventual equality |
+| TauCeti.ProjValMeasure.ae |  | transitive, eventual equality |
+| TauCeti.addMixingConfigurations |  | transitive, eventual equality |
+| TauCeti.finiteRankCutoffFilter |  | transitive, eventual equality |
+| TauCeti.leftNhdsRadius |  | transitive, eventual equality |
+| TauCeti.mixingConfigurations |  | transitive, eventual equality |
+| TauCeti.nontangentialFilter |  | transitive, eventual equality |
+| TauCeti.nullChainFilter |  | transitive, eventual equality |
+| TauCeti.subdifferentialNhds |  | transitive, eventual equality |
+| TwoSidedIdeal.quasicentralApproximateUnit |  | transitive, eventual equality |
+
+## Pattern: functor
+
+| definition | laws stated | not stated |
+| --- | --- | --- |
+| SSet.InfinityOperad.HomOver.toOperadHom | composition: SSet.InfinityOperad.HomOver.toOperadHom_comp; identity: SSet.InfinityOperad.HomOver.toOperadHom_id |  |
+| TauCeti.AInfinityBimoduleHom.toUngradedAInfinityBimoduleHom | composition: TauCeti.AInfinityBimoduleHom.Homotopy.toUngradedHomotopy_compLeft_map, TauCeti.AInfinityBimoduleHom.Homotopy.toUngradedHomotopy_compRight_map, TauCeti.AInfinityBimoduleHom.toUngradedAInfinityBimoduleHom_comp; identity: TauCeti.AInfinityBimoduleHom.toUngradedAInfinityBimoduleHom_id |  |
+| TauCeti.AInfinityFunctor.inducedHom | composition: TauCeti.AInfinityFunctor.comp_toAInfinityHom, TauCeti.AInfinityFunctor.inducedHom_comp; identity: TauCeti.AInfinityFunctor.inducedHom_id |  |
+| TauCeti.AInfinityHom.cobarBarMap | composition: TauCeti.AInfinityAlgebra.cobarBarHomEquiv_comp_right, TauCeti.AInfinityAlgebra.cobarBarHomEquiv_symm_comp_cobarBarMap, TauCeti.AInfinityHom.cobarBarMap_comp; identity: TauCeti.AInfinityHom.cobarBarMap_id |  |
+| TauCeti.AInfinityHom.cohomologyStrictHom | composition: TauCeti.AInfinityHom.cohomologyStrictHom_comp; identity: TauCeti.AInfinityHom.IsQuasiIso.cohomologyStrictHomInv_comp_cohomologyStrictHom, TauCeti.AInfinityHom.IsQuasiIso.cohomologyStrictHom_comp_cohomologyStrictHomInv, TauCeti.AInfinityHom.cohomologyStrictHom_id |  |
+| TauCeti.AInfinityRightModuleHom.toUngradedAInfinityRightModuleHom | composition: TauCeti.AInfinityRightModuleHom.Homotopy.toUngradedHomotopy_compLeft_map, TauCeti.AInfinityRightModuleHom.Homotopy.toUngradedHomotopy_compRight_map, TauCeti.AInfinityRightModuleHom.toUngradedAInfinityRightModuleHom_comp; identity: TauCeti.AInfinityRightModuleHom.toUngradedAInfinityRightModuleHom_id |  |
+| TauCeti.AInfinityStrictFunctor.toStrictHom | composition: TauCeti.AInfinityStrictFunctor.toStrictHom_comp; identity: TauCeti.AInfinityStrictFunctor.toStrictHom_id |  |
+| TauCeti.AInfinityStrictHom.toAInfinityHom | composition: TauCeti.AInfinityStrictHom.toAInfinityHom_comp; identity: TauCeti.AInfinityStrictHom.toAInfinityHom_id, TauCeti.DGAlgAugmentation.fromEnveloping_comp_toEnveloping |  |
+| TauCeti.AInfinityStrictHom.toStrictFunctor | composition: TauCeti.AInfinityStrictHom.toStrictFunctor_comp; identity: TauCeti.AInfinityStrictHom.toStrictFunctor_id |  |
+| TauCeti.CStarModuleUnitary.toAdjointableMap | composition: TauCeti.CStarModuleUnitary.toAdjointableMap_trans; identity: TauCeti.CStarModuleUnitary.adjoint_toAdjointableMap_comp_self, TauCeti.CStarModuleUnitary.symm_toAdjointableMap_comp_toAdjointableMap, TauCeti.CStarModuleUnitary.toAdjointableMap_comp_adjoint |  |
+| TauCeti.DGAlgHom.toAInfinityStrictUnitalHom | composition: TauCeti.DGAlgHom.toAInfinityStrictUnitalHom_comp; identity: TauCeti.DGAlgHom.toAInfinityStrictUnitalHom_id |  |
+| TauCeti.DGAlgHom.toNonUnitalDGAlgHom | composition: TauCeti.DGAlgHom.toNonUnitalDGAlgHom_comp; identity: TauCeti.DGAlgHom.toNonUnitalDGAlgHom_id |  |
+| TauCeti.DGNatTrans.dgApp | composition: TauCeti.DGNatTrans.dgApp_comp; identity: TauCeti.DGNatTrans.dgApp_id, TauCeti.dgRepresentableNatTransEquiv_apply_coe, TauCeti.dgYonedaEquiv_apply_coe |  |
+| TauCeti.Diffeology.DSmoothEquiv.toDSmoothMap | composition: TauCeti.Diffeology.DSmoothEquiv.toDSmoothMap_trans; identity: TauCeti.Diffeology.DSmoothEquiv.symm_comp_toDSmoothMap, TauCeti.Diffeology.DSmoothEquiv.toDSmoothMap_comp_symm, TauCeti.Diffeology.DSmoothEquiv.toDSmoothMap_ofDSmoothMap |  |
+| TauCeti.ImplicitTwoFunctor.ofDoubleFunctor | composition: TauCeti.ImplicitTwoFunctor.ofDoubleFunctor_comp; identity: TauCeti.ImplicitTwoFunctor.ofDoubleFunctor_id |  |
+| TauCeti.ImplicitTwoFunctor.toDoubleFunctor | composition: TauCeti.ImplicitTwoFunctor.comp_toDoubleFunctor; identity: TauCeti.ImplicitTwoFunctor.id_toDoubleFunctor |  |
+| TauCeti.Isogeny.Hom.formalGroupHom | composition: TauCeti.Isogeny.Hom.formalGroupHom_comp; identity: TauCeti.Isogeny.Hom.formalGroupHom_id |  |
+| TauCeti.Isogeny.Hom.ofIsogeny | composition: TauCeti.Isogeny.Hom.ofIsogeny_comp_ofIsogeny; identity: TauCeti.Isogeny.Hom.degree_id_sub_ofIsogeny_baseChangeFrobenius_eq_pointCount, TauCeti.Isogeny.Hom.degree_zsmul_ofIsogeny_baseChangeFrobenius_sub_zsmul_id, TauCeti.Isogeny.Hom.degree_zsmul_ofIsogeny_baseChangeFrobenius_sub_zsmul_id_eq_frobeniusTrace |  |
+| TauCeti.Isogeny.formalGroupHom | composition: TauCeti.Isogeny.formalGroupHom_comp; identity: TauCeti.Isogeny.formalGroupHom_id |  |
+| TauCeti.JordanStarEquiv.toJordanStarMap | composition: TauCeti.JordanStarEquiv.toJordanStarMap_trans; identity: TauCeti.JordanStarEquiv.symm_toJordanStarMap_comp, TauCeti.JordanStarEquiv.toJordanStarMap_comp_symm, TauCeti.JordanStarEquiv.toJordanStarMap_refl |  |
+
+## Pattern: graded
+
+| definition | laws stated | not stated |
+| --- | --- | --- |
+| TauCeti.IsPuncturedSymbol | composition: TauCeti.IsPuncturedSymbol.comp; monotone: TauCeti.IsPuncturedSymbol.mono | identity |
+| BesselPotentialSpace.IsSmoothFamilyAt | monotone: BesselPotentialSpace.IsSmoothFamilyAt.mono | composition, identity |
+| TauCeti.ConvexAlong | monotone: TauCeti.ConvexAlong.mono | composition, identity |
+| TauCeti.ConvexAlongGeodesics | monotone: TauCeti.ConvexAlongGeodesics.mono | composition, identity |
+| TauCeti.GeodesicallyConvex | monotone: TauCeti.GeodesicallyConvex.mono | composition, identity |
+| TauCeti.HardSphere.IsContactMatching | composition: TauCeti.HardSphere.IsContactMatching.comp | identity, monotone |
+| TauCeti.HasNoSmallRelations | monotone: TauCeti.HasNoSmallRelations.mono | composition, identity |
+| TauCeti.HasOscillatoryDecay | monotone: TauCeti.HasOscillatoryDecay.mono | composition, identity |
+| TauCeti.HasOscillatoryDecayAt | monotone: TauCeti.HasOscillatoryDecayAt.mono | composition, identity |
+| TauCeti.IsBandLimited | monotone: TauCeti.IsBandLimited.mono | composition, identity |
+| TauCeti.IsCondPosDef | monotone: TauCeti.IsCondPosDef.mono | composition, identity |
+| TauCeti.IsCondPosSemidef | monotone: TauCeti.IsCondPosSemidef.mono | composition, identity |
+| TauCeti.IsDualRadiusVector | monotone: TauCeti.IsDualRadiusVector.mono | composition, identity |
+| TauCeti.IsGenericTriangulineParameter | composition: TauCeti.IsGenericTriangulineParameter.comp | identity, monotone |
+| TauCeti.IsGevrey | monotone: TauCeti.IsGevrey.mono | composition, identity |
+| TauCeti.IsGlobalSymbol | monotone: TauCeti.IsGlobalSymbol.mono | composition, identity |
+| TauCeti.IsNavierStokesMildSolution | monotone: TauCeti.IsNavierStokesMildSolution.mono | composition, identity |
+| TauCeti.IsNavierStokesMildSolutionAE | monotone: TauCeti.IsNavierStokesMildSolutionAE.mono | composition, identity |
+| TauCeti.IsNet | monotone: TauCeti.IsNet.mono | composition, identity |
+| TauCeti.IsOrderedRegularTriangulineParameter | composition: TauCeti.IsOrderedRegularTriangulineParameter.comp | identity, monotone |
+
+## Pattern: pairing
+
+| definition | laws stated | not stated |
+| --- | --- | --- |
+| Bundle.ContinuousRiemannianMetric.l2Pairing | additive: Bundle.ContinuousRiemannianMetric.l2Pairing_add_left, Bundle.ContinuousRiemannianMetric.l2Pairing_add_right; homogeneous: Bundle.ContinuousRiemannianMetric.l2Pairing_smul_left, Bundle.ContinuousRiemannianMetric.l2Pairing_smul_right; symmetric: Bundle.ContinuousRiemannianMetric.l2Pairing_comm |  |
+| TauCeti.OrthogonalPolynomials.pairing | additive: TauCeti.OrthogonalPolynomials.pairing_add_left, TauCeti.OrthogonalPolynomials.pairing_add_right; homogeneous: TauCeti.OrthogonalPolynomials.pairing_smul_left, TauCeti.OrthogonalPolynomials.pairing_smul_right; symmetric: TauCeti.OrthogonalPolynomials.pairing_comm |  |
+| TauCeti.stabilizerWeightedPairing | additive: TauCeti.stabilizerWeightedPairing_add_left; homogeneous: TauCeti.stabilizerWeightedPairing_smul_left; symmetric: TauCeti.stabilizerWeightedPairing_comm |  |
+| TauCeti.stochasticForm | additive: TauCeti.stochasticForm_add_left, TauCeti.stochasticForm_add_right; homogeneous: TauCeti.stochasticForm_smul_left, TauCeti.stochasticForm_smul_right; symmetric: TauCeti.stochasticForm_comm |  |
+| ContinuousAlternatingMap.hermitianForm | additive: ContinuousAlternatingMap.hermitianForm_add, ContinuousAlternatingMap.hermitianForm_add_left, ContinuousAlternatingMap.hermitianForm_add_right; homogeneous: ContinuousAlternatingMap.hermitianForm_smul, ContinuousAlternatingMap.hermitianForm_smul_left, ContinuousAlternatingMap.hermitianForm_smul_right | symmetric |
+| TauCeti.SymplecticForm.complexAssociatedForm | additive: TauCeti.SymplecticForm.complexAssociatedForm_add_left, TauCeti.SymplecticForm.complexAssociatedForm_add_right; homogeneous: TauCeti.SymplecticForm.complexAssociatedForm_smul_right | symmetric |
+| TauCeti.leviBlockForm | additive: TauCeti.leviBlockForm_add; homogeneous: TauCeti.leviBlockForm_smul | symmetric |
+| TauCeti.positiveDefiniteKernelFinsuppForm | additive: TauCeti.positiveDefiniteKernelFinsuppForm_add_left, TauCeti.positiveDefiniteKernelFinsuppForm_add_right; homogeneous: TauCeti.positiveDefiniteKernelFinsuppForm_smul_left, TauCeti.positiveDefiniteKernelFinsuppForm_smul_right | symmetric |
+| TauCeti.twoFormHermitianForm | additive: TauCeti.twoFormHermitianForm_add; homogeneous: TauCeti.twoFormHermitianForm_smul | symmetric |
+| Bundle.ContMDiffRiemannianMetric.scalarSchrodingerForm | homogeneous: Bundle.ContMDiffRiemannianMetric.scalarSchrodingerForm_smul | additive, symmetric |
+| IsLocalFrameOn.connectionForm | symmetric: IsLocalFrameOn.connectionForm_swap | additive, homogeneous |
+| TauCeti.AlgebraicGeometry.LineBundleClass.pairing | symmetric: TauCeti.AlgebraicGeometry.LineBundleClass.pairing_comm | additive, homogeneous |
+| TauCeti.CurveSheafClass.eulerForm | additive: TauCeti.CurveSheafClass.eulerForm_add_left, TauCeti.CurveSheafClass.eulerForm_add_right | homogeneous, symmetric |
+| TauCeti.GMAData.pairing | symmetric: TauCeti.GMAData.pairing_comm | additive, homogeneous |
+| TauCeti.SymplecticForm.crossingForm | homogeneous: TauCeti.SymplecticForm.crossingForm_smul | additive, symmetric |
+| TauCeti.SymplecticForm.lagrangianCrossingForm | homogeneous: TauCeti.SymplecticForm.lagrangianCrossingForm_smul | additive, symmetric |
+| TauCeti.Toric.WeightedPlane.symplecticForm | homogeneous: TauCeti.Toric.WeightedPlane.symplecticForm_smul | additive, symmetric |
+| TauCeti.TwistedPairing.ofExactPairing | symmetric: TauCeti.TwistedPairing.ofExactPairing_swap | additive, homogeneous |
+| TauCeti.ddbarHermitianForm | additive: TauCeti.ddbarHermitianForm_add | homogeneous, symmetric |
+| AddCircle.wedgeTimeForm |  | additive, homogeneous, symmetric |
+
+## Pattern: ternary
+
+| definition | laws stated | not stated |
+| --- | --- | --- |
+| Graph.IsVertexSetSeparator | symmetry: Graph.IsVertexSetSeparator.symm; monotone: Graph.IsVertexSetSeparator.mono, Graph.IsVertexSetSeparator.of_le |  |
+| SimpleGraph.IsVertexSetSeparator | symmetry: SimpleGraph.IsVertexSetSeparator.symm; monotone: SimpleGraph.IsVertexSetSeparator.mono |  |
+| TauCeti.GraphicalModel.CondIndep | symmetry: TauCeti.GraphicalModel.CondIndep.symm; monotone: TauCeti.GraphicalModel.CondIndep.mono_left, TauCeti.GraphicalModel.CondIndep.mono_right |  |
+
+## Pattern: universal
+
+| definition | laws stated | not stated |
+| --- | --- | --- |
+| Algebra.GrothendieckAddGroup.liftRingHom | unit: Algebra.GrothendieckAddGroup.liftRingHom_apply_of; uniqueness: Algebra.GrothendieckAddGroup.ringHom_ext |  |
+| MonoidHom.CentralCover.desc | unit: MonoidHom.CentralCover.desc_comp_mk, MonoidHom.CentralCover.desc_mk; uniqueness: MonoidHom.CentralCover.hom_ext |  |
+| TauCeti.AbelianK0.lift | unit: TauCeti.AbelianK0.lift_symm_apply_obj, TauCeti.AbelianK0.lift_unique, TauCeti.AbelianK0.lift_of; uniqueness: TauCeti.AbelianK0.hom_ext |  |
+| TauCeti.Algebra.FrameAlgebra.lift | unit: TauCeti.Algebra.FrameAlgebra.lift_mk; uniqueness: TauCeti.Algebra.FrameAlgebra.algHom_ext |  |
+| TauCeti.AlgebraModification.lift | unit: TauCeti.AlgebraModification.lift_mk; uniqueness: TauCeti.AlgebraModification.algHom_ext |  |
+| TauCeti.BrauerAlgebra.lift | unit: TauCeti.BrauerAlgebra.lift_of; uniqueness: TauCeti.BrauerAlgebra.algHom_ext |  |
+| TauCeti.CalkinAlgebra.lift | unit: TauCeti.CalkinAlgebra.lift_mk, TauCeti.CalkinAlgebra.lift_comp_mk; uniqueness: TauCeti.CalkinAlgebra.algHom_ext |  |
+| TauCeti.CircleAlgebra.lift | unit: TauCeti.CircleAlgebra.lift_c, TauCeti.CircleAlgebra.lift_mk, TauCeti.CircleAlgebra.lift_b; uniqueness: TauCeti.CircleAlgebra.hom_ext |  |
+| TauCeti.Coinvariants.lift | unit: TauCeti.Coinvariants.lift_mk, TauCeti.Coinvariants.lift_comp_mk; uniqueness: TauCeti.Coinvariants.hom_ext |  |
+| TauCeti.ColimitPerfection.lift | unit: TauCeti.ColimitPerfection.lift_comp_of_self, TauCeti.ColimitPerfection.lift_mk_pow_pow, TauCeti.ColimitPerfection.lift_comp_of; uniqueness: TauCeti.ColimitPerfection.hom_ext |  |
+| TauCeti.ConnectedSum.lift | unit: TauCeti.ConnectedSum.lift_comp_mk; uniqueness: TauCeti.ConnectedSum.hom_ext |  |
+| TauCeti.CrossedModule.H0.lift | unit: TauCeti.CrossedModule.H0.lift_unique, TauCeti.CrossedModule.H0.lift_mk; uniqueness: TauCeti.CrossedModule.H0.hom_ext |  |
+| TauCeti.CrossedModule.H0.liftHom | unit: TauCeti.CrossedModule.H0.liftHom_mk; uniqueness: TauCeti.CrossedModule.H0.hom_ext |  |
+| TauCeti.Dagger.RationalLocalization.lift | unit: TauCeti.Dagger.RationalLocalization.lift_comp_of, TauCeti.Dagger.RationalLocalization.lift_of, TauCeti.Dagger.RationalLocalization.lift_unique; uniqueness: TauCeti.Dagger.RationalLocalization.algHom_ext |  |
+| TauCeti.DieudonneRing.lift | unit: TauCeti.DieudonneRing.lift_comp_C, TauCeti.DieudonneRing.lift_C; uniqueness: TauCeti.DieudonneRing.ringHom_ext |  |
+| TauCeti.Divisor.SClassGroup.lift | unit: TauCeti.Divisor.SClassGroup.lift_mk, TauCeti.Divisor.SClassGroup.lift_comp_mk; uniqueness: TauCeti.Divisor.SClassGroup.hom_ext |  |
+| TauCeti.ExactK0.lift | unit: TauCeti.ExactK0.lift_symm_apply_obj, TauCeti.ExactK0.lift_unique, TauCeti.ExactK0.lift_of; uniqueness: TauCeti.ExactK0.hom_ext, TauCeti.ExactK0.ringHom_ext |  |
+| TauCeti.ExactK0.liftRingHom | unit: TauCeti.ExactK0.liftRingHom_of; uniqueness: TauCeti.ExactK0.hom_ext, TauCeti.ExactK0.ringHom_ext |  |
+| TauCeti.GroupScheme.MumfordQuotient.lift | unit: TauCeti.GroupScheme.MumfordQuotient.lift_mk, TauCeti.GroupScheme.MumfordQuotient.lift_comp_mk; uniqueness: TauCeti.GroupScheme.MumfordQuotient.hom_ext |  |
+| TauCeti.HomotopyClassGroup.lift | unit: TauCeti.HomotopyClassGroup.lift_mk; uniqueness: TauCeti.HomotopyClassGroup.hom_ext |  |
 
 ## Name signatures
 

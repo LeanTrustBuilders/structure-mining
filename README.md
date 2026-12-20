@@ -89,6 +89,7 @@ the example. The laws of tier 2 are the axioms of these templates.
 ```
 python3 -I structure_probes.py --dataset DIR --out report.json --md report.md
 python3 -I structure_probes.py --dataset DIR --sites Some.definition   # its inline uses, by lemma
+python3 -I structure_probes.py --check benchmark/mathlib-cases.json report.json   # known cases found?
 python3 -I structure_probes.py --self-test
 ```
 
@@ -110,6 +111,7 @@ published one: Tau Ceti's review site publishes one several times a day, as the 
 | `instances` | statement and term edges | abstract classes already instantiated with a family's operations (`Category`, `Functor`, `GaloisConnection`, `Nucleus`, …) |
 | `leak` | term edges | theorems about a family whose proofs use constants of the operations' definitions that their statements do not mention |
 | `inline` | term and statement edges | proofs that unfold a definition (through `foo_def` or `foo_eq`, or, for a family's operations, definitionally) to use a lemma about what it is built from: the lemmas the definition lacks, by the number of proofs that re-derive them. `--sites foo` lists those proofs: what a refactor that adds the lemmas rewrites |
+| `patterns` | statement or signature facet, lemma names | structures that one definition's type shows, with the laws its lemmas' names state: an action (`op m (op n x) = op (m * n) x` as `op_op`: `stoppedProcess`, `Set.indicator`, `Measure.restrict`), a predicate graded by a constant (`LipschitzWith K f`), a map between two families of morphisms (a functor: `Kernel.deterministic`), a `lift` out of a free object or quotient (`FreeGroup.lift`, `MvPolynomial.aeval`), currying (`TensorProduct.curry`), a filter and its transitivity (`nhds`, `eventually_eventually_nhds`), a pairing (`dotProduct`), a ternary relation named like an independence (`CondIndep`) |
 | `operators` | statement facet and edges | closure-like endomaps on sets or predicates (`locally`, `localization`, `closure`, …), possibly curried (`Locally p 𝓕 X P` is a predicate on `X`), and which laws of a nucleus theorems state: monotone, inflationary, idempotent, preserving meets. A nucleus is a topology on the predicates, whose fixed points are the sheaves |
 | `gluing` | statement or signature facet | for the restrictions along an order: theorems with a hypothesis about the restrictions of an element to every piece of a cover (`∀ i, P (x.restrict ⋯)`, with `⨆ i, U i = U`) and a conclusion about the element itself, `P x` or `x = y` (locality) or `∃ x, …` (gluing). Along an order, statements print proofs as `⋯`, so the functoriality of a restriction is found by lemma names (`restrict_restrict`, `restrict_trans`; `restrict_self`, `restrict_refl`) |
 | `parallel` | declaration names, meaning hashes | namespaces with similar name sets, the names most neighbours have and one lacks; equal statements under different names |
@@ -169,6 +171,21 @@ Checked against the dataset:
   pieces of a cover (244 read). Of the closure-like operators, `closureOnCompacts` states the four
   nucleus laws, and `LocallyAnalytic` (a predicate, as `ProbabilityTheory.Locally` is) states
   monotonicity and meets only.
+
+## Detection benchmark
+
+`benchmark/mathlib-cases.json` lists, for each structure of the catalogue, Mathlib families known to
+carry it: kernels (category, symmetric monoidal, copy-discard), equivalences (groupoid, × and ⊕),
+linear maps (biproducts), `Matrix.conjTranspose` (dagger), the Giry monad, `PMF` and `Filter` (monad),
+`Submodule` and `Set` (map and comap), `stoppedProcess` and `Set.indicator` (actions), `LipschitzWith`
+(graded), `Kernel.deterministic` (functor), `FreeGroup.lift` and `MvPolynomial.aeval` (universal
+property), `TensorProduct.curry` (closed), `dotProduct` (pairing), `nhds` and `ae` (filters),
+`ProbabilityTheory.Locally` (nucleus), `FamilyOfElements.restrict` (restriction), `CondIndep`
+(graphoid). `--check` reads a report and says which it finds:
+[`results/benchmark-mathlib-0c200c9.md`](results/benchmark-mathlib-0c200c9.md). On Mathlib `0c200c9`
+all 32 tier 0 cases are found; the category up to a sameness is left to tier 2. The benchmark
+measures recall on known cases, not precision: on Tau Ceti the `functor` pattern lists 540
+definitions and the `action` pattern lets involutions (`conj_conj`) through.
 
 ## Results on Mathlib
 
@@ -331,8 +348,8 @@ and unitors are fields of an instance, which this detection does not see.
 | Tau Ceti `8befae0`, with the statement facet | 97,944 | 5 to 10 s | 0.7 GB |
 | Tau Ceti `8befae0`, without | 97,944 | 4 s | 0.5 GB |
 | LeanMachineLearning `d707a02` | 2,753 | 0.5 s | 0.07 GB |
-| Tau Ceti `7a603b6`, signature fallback | 1,159,860 | 1.5 min | 6.5 GB |
-| Mathlib `0c200c9` (v4.37.0-rc2, from `mathlib-datasets`) | 333,301 | 20 s | 1.4 GB |
+| Tau Ceti `7a603b6`, signature fallback | 1,159,860 | 1.6 min | 6.5 GB |
+| Mathlib `0c200c9` (v4.37.0-rc2, from `mathlib-datasets`) | 333,301 | 22 s | 1.4 GB |
 
 ## Known noise
 

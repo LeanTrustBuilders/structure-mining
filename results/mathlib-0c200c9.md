@@ -107,25 +107,182 @@ Scope `project`; statement facet: statement.
 | definition | family | sites | modules | lemmas reached by unfolding it (def/defeq sites) |
 | --- | --- | --- | --- | --- |
 | Module.Basis.span |  | 30 | 19 | Module.Basis.coe_mk (15/0), Submodule.map_top (14/0), Submodule.map_span (13/0), Submodule.range_subtype (12/0) |
-| AlgHom.comp | AlgHom | 28 | 19 | AlgHom.toRingHom_injective (0/8), IsScalarTower.of_algebraMap_eq' (0/2), IsLocalization.ringHom_ext (0/2), AlgHom.comp_algebraMap (0/1) |
-| Polynomial.map | Polynomial | 27 | 20 | AlgHom.comp_algebraMap (0/3), Ideal.map_map (0/3), Polynomial.isLocalization (0/2), Polynomial.eq_C_of_degree_eq_zero (0/2) |
+| AlgHom.comp | AlgHom | 28 | 19 | AlgHom.toRingHom_injective (0/8), IsScalarTower.of_algebraMap_eq' (0/2), IsLocalization.ringHom_ext (0/2), Ideal.ResidueField.ringHom_ext (0/1) |
+| Polynomial.map | Polynomial | 27 | 20 | AlgHom.comp_algebraMap (0/3), Ideal.map_map (0/3), RingHom.comp_apply (0/2), Polynomial.isLocalization (0/2) |
 | Multiset.map | Multiset | 22 | 9 | Multiset.coe_eq_zero (0/8), Multiset.mem_coe (0/7), Multiset.coe_count (0/2), Multiset.coe_eq_coe (0/2) |
 | Ideal.under |  | 18 | 13 | Ideal.map_le_iff_le_comap (5/0), RingHom.comap_ker (4/0), Ideal.comap_ne_top (2/0), Ideal.comap_bot_le_of_injective (2/0) |
 | IsLocalization.map |  | 16 | 12 | IsLocalization.ringHom_ext (6/0), IsScalarTower.of_algebraMap_eq' (3/0), IsLocalization.Away.algebraMap_isUnit (3/0), IsScalarTower.algebraMap_eq (3/0) |
 | PrimeSpectrum.comap | PrimeSpectrum | 15 | 7 | Ideal.mem_comap (0/4), Localization.le_comap_primeCompl_iff (0/3), Localization.localRingHom_mk' (0/2), Ideal.comap_top (0/2) |
-| MeasurableEquiv.symm | MeasurableEquiv | 13 | 10 | MeasurableEquiv.measurable (0/13), Measurable.measurePreserving (0/2), MeasureTheory.Measure.map_map (0/2), MeasureTheory.Measure.map_apply (0/2) |
-| Valuation.restrict |  | 13 | 8 | MonoidWithZeroHom.ValueGroup₀.embedding_restrict₀ (7/0), MonoidWithZeroHom.ValueGroup₀.restrict₀_apply (5/0), MonoidWithZeroHom.mem_valueGroup (5/0), MonoidWithZeroHom.ValueGroup₀.restrict₀_surjective (5/0) |
-| dNext |  | 11 | 4 | AddMonoidHom.mk'_apply (7/0), HomologicalComplex.extend_d_from_eq_zero (2/0), ChainComplex.next_nat_zero (1/0), HomologicalComplex.homotopyCofiber.inlX_d' (1/0) |
-| AlgEquiv.symm | AlgEquiv | 10 | 5 | RingEquiv.symm_apply_apply (0/3), AddMonoidAlgebra.uniqueRingEquiv_symm_apply (0/1), MonoidAlgebra.uniqueRingEquiv_symm_apply (0/1), MonoidAlgebra.curryRingEquiv_symm_single (0/1) |
+| MeasurableEquiv.symm | MeasurableEquiv | 13 | 10 | MeasurableEquiv.measurable (0/13), Measurable.fun_comp (0/2), MeasurableSet.preimage (0/2), Measurable.prodMk (0/2) |
+| Valuation.restrict |  | 13 | 8 | MonoidWithZeroHom.ValueGroup₀.embedding_restrict₀ (7/0), MonoidWithZeroHom.ValueGroup₀.restrict₀_surjective (5/0), MonoidWithZeroHom.ValueGroup₀.restrict₀_apply (5/0), MonoidWithZeroHom.mem_valueGroup (5/0) |
+| dNext |  | 11 | 4 | AddMonoidHom.mk'_apply (7/0), HomologicalComplex.extend_d_from_eq_zero (2/0), HomologicalComplex.homotopyCofiber.inlX_d' (1/0), ChainComplex.next_nat_zero (1/0) |
+| AlgEquiv.symm | AlgEquiv | 10 | 5 | RingEquiv.symm_apply_apply (0/3), AddMonoidAlgebra.curryRingEquiv_symm_single (0/1), AddMonoidAlgebra.uniqueRingEquiv_symm_apply (0/1), MonoidAlgebra.uniqueRingEquiv_symm_apply (0/1) |
 | Finset.map | Finset | 10 | 7 | Multiset.range_add_eq_union (0/1), Multiset.powersetCard_one (0/1), Multiset.map_injective (0/1), Multiset.map_map (0/1) |
 | prevD |  | 10 | 3 | AddMonoidHom.mk'_apply (8/0), HomologicalComplex.extend_d_to_eq_zero (2/0) |
 | Bimod.tensorBimod | Bimod | 9 | 1 | Bimod.TensorBimod.π_tensor_id_actRight (0/9), Bimod.TensorBimod.whiskerLeft_π_actLeft (0/9), Bimod.TensorBimod.left_assoc' (0/3), Bimod.TensorBimod.actRight_one' (0/3) |
 | CategoryTheory.Precoverage.ZeroHypercover.pullback₁ | CategoryTheory.Precoverage.ZeroHypercover | 9 | 5 | CategoryTheory.Limits.pullback.condition_assoc (0/6), CategoryTheory.Limits.pullback.condition (0/5), CategoryTheory.Limits.pullback.hom_ext (0/3), CategoryTheory.Limits.pullbackSymmetry_inv_comp_fst (0/2) |
-| MeasureTheory.Measure.euclideanHausdorffMeasure |  | 9 | 2 | MeasureTheory.Measure.isAddLeftInvariant_eq_smul (1/0), MeasureTheory.hausdorffMeasure_homothety_image (1/0), Isometry.hausdorffMeasure_preimage (1/0), AffineMap.hausdorffMeasure_image (1/0) |
+| MeasureTheory.Measure.euclideanHausdorffMeasure |  | 9 | 2 | MeasureTheory.Measure.addHaarScalarFactor_volume_hausdorffMeasure_ne_zero (1/0), MeasureTheory.hausdorffMeasure_homothety_preimage (1/0), Isometry.map_hausdorffMeasure (1/0), LinearMap.hausdorffMeasure_image (1/0) |
 | AList.toFinmap |  | 8 | 1 | List.perm_nodupKeys (7/0), List.lookup_ext (1/0) |
-| LinearEquiv.refl | LinearEquiv | 8 | 6 | LinearMap.transvection.of_right_eq_zero (0/2), Homogenization.map_id (0/1), DividedPowerAlgebra.map_id (0/1), LinearMap.transvection.of_left_eq_zero (0/1) |
+| LinearEquiv.refl | LinearEquiv | 8 | 6 | LinearMap.transvection.of_right_eq_zero (0/2), IsLocalizedModule.map_id (0/1), Homogenization.map_eq_id_iff (0/1), Submodule.map_id (0/1) |
 | MeasurableEquiv.prodAssoc | MeasurableEquiv | 8 | 5 | MeasurableEquiv.measurable (0/8), MeasureTheory.Measure.map_apply (0/3), Measurable.prodMk (0/3), measurable_id' (0/3) |
-| Module.rank |  | 8 | 6 | Cardinal.mk_fintype (2/0), Cardinal.mk_sum (1/0), linearIndependent_bounded_of_finset_linearIndependent_bounded (1/0), linearIndepOn_id_range_iff (1/0) |
+| Module.rank |  | 8 | 6 | Cardinal.mk_fintype (2/0), linearIndependent_le_basis (1/0), Cardinal.mk_range_eq (1/0), Cardinal.mk_eq_zero_iff (1/0) |
+
+## Pattern: action
+
+| definition | laws stated | not stated |
+| --- | --- | --- |
+| AddChar.mulShift | composition: AddChar.mulShift_mulShift; identity: AddChar.mulShift_one, AddChar.mulShift_zero |  |
+| CFC.nnrpow | composition: CFC.nnrpow_nnrpow; identity: CFC.nnrpow_one, CFC.nnrpow_zero |  |
+| CFC.rpow | composition: CFC.rpow_rpow; identity: CFC.rpow_one, CFC.rpow_zero |  |
+| CategoryTheory.ObjectProperty.shift | composition: CategoryTheory.ObjectProperty.shift_shift; identity: CategoryTheory.ObjectProperty.shift_zero |  |
+| Equiv.Perm.VectorsProdEqOne.rotate | composition: Equiv.Perm.VectorsProdEqOne.rotate_rotate; identity: Equiv.Perm.VectorsProdEqOne.rotate_zero |  |
+| Function.locallyFinsuppWithin.truncate | composition: Function.locallyFinsuppWithin.truncate_truncate; identity: Function.locallyFinsuppWithin.truncate_zero |  |
+| Graph.restrict | composition: Graph.restrict_restrict; identity: Graph.restrict_self |  |
+| MeasureTheory.Measure.restrict | composition: MeasureTheory.Measure.restrict_restrict; identity: MeasureTheory.Measure.restrict_univ, MeasureTheory.Measure.restrict_zero |  |
+| MeasureTheory.VectorMeasure.restrict | composition: MeasureTheory.VectorMeasure.restrict_restrict; identity: MeasureTheory.VectorMeasure.restrict_univ, MeasureTheory.VectorMeasure.restrict_zero |  |
+| Set.indicator | composition: Set.indicator_indicator; identity: Set.indicator_univ, Set.indicator_zero |  |
+| Set.mulIndicator | composition: Set.mulIndicator_mulIndicator; identity: Set.mulIndicator_one, Set.mulIndicator_univ |  |
+| SimpleGraph.deleteEdges | composition: SimpleGraph.deleteEdges_deleteEdges; identity: SimpleGraph.deleteEdges_univ |  |
+| Stream'.drop | composition: Stream'.drop_drop; identity: Stream'.drop_zero |  |
+| translate | composition: translate_translate; identity: translate_zero |  |
+| Descriptive.Tree.take | composition: Descriptive.Tree.take_take | identity |
+| Graph.deleteEdges | composition: Graph.deleteEdges_deleteEdges | identity |
+| Matroid.contract | composition: Matroid.contract_contract | identity |
+| Matroid.delete | composition: Matroid.delete_delete | identity |
+| MeasureTheory.stoppedProcess | composition: MeasureTheory.stoppedProcess_stoppedProcess | identity |
+| SimpleGraph.Subgraph.deleteEdges | composition: SimpleGraph.Subgraph.deleteEdges_deleteEdges | identity |
+
+## Pattern: curry
+
+| definition | laws stated | not stated |
+| --- | --- | --- |
+| Finsupp.curry | uncurry: Finsupp.curry_uncurry, Finsupp.uncurry_curry |  |
+| AddEquiv.curry |  | uncurry |
+| Algebra.TensorProduct.assoc |  | uncurry |
+| Bialgebra.TensorProduct.assoc |  | uncurry |
+| CategoryTheory.Functor.curry |  | uncurry |
+| CategoryTheory.Functor.curryObj |  | uncurry |
+| Coalgebra.TensorProduct.assoc |  | uncurry |
+| Equiv.curry |  | uncurry |
+| Finsupp.curryAddEquiv |  | uncurry |
+| Finsupp.curryEquiv |  | uncurry |
+| Finsupp.curryLinearEquiv |  | uncurry |
+| Homeomorph.piCurry |  | uncurry |
+| LinearEquiv.curry |  | uncurry |
+| MeasurableEquiv.curry |  | uncurry |
+| MulEquiv.curry |  | uncurry |
+| OrderHom.curry |  | uncurry |
+| TensorProduct.AlgebraTensorModule.assoc |  | uncurry |
+| TensorProduct.AlgebraTensorModule.curry |  | uncurry |
+| TensorProduct.AlgebraTensorModule.lcurry |  | uncurry |
+| TensorProduct.assoc |  | uncurry |
+
+## Pattern: filter
+
+| definition | laws stated | not stated |
+| --- | --- | --- |
+| nhds | transitive: eventually_eventually_nhds; eventual equality: AnalyticAt.unique_eventuallyEq_pow_smul_ne_zero, AnalyticAt.exists_eventuallyEq_pow_smul_ne_zero_iff, AnalyticAt.unique_eventuallyEq_pow_smul_nonzero |  |
+| nhdsWithin | transitive: eventually_eventually_nhdsWithin; eventual equality: AnalyticWithinAt.congr_of_eventuallyEq_insert, AnalyticWithinAt.congr_of_eventuallyEq, AnalyticAt.unique_eventuallyEq_zpow_smul_nonzero |  |
+| Filter.atBot | eventual equality: pow_div_pow_eventuallyEq_atBot | transitive |
+| Filter.atTop | eventual equality: pow_div_pow_eventuallyEq_atTop, Filter.EventuallyEq.div_mul_cancel_atTop, AkraBazziRecurrence.GrowsPolynomially.iff_eventuallyEq | transitive |
+| Filter.bind | eventual equality: Filter.eventuallyEq_bind | transitive |
+| Filter.coclosedCompact | eventual equality: hasCompactMulSupport_iff_eventuallyEq, hasCompactSupport_iff_eventuallyEq | transitive |
+| Filter.codiscrete | eventual equality: Filter.EventuallyEq.codiscrete_derivWithin, Filter.EventuallyEq.codiscrete_deriv, Filter.EventuallyEq.codiscrete_fderiv | transitive |
+| Filter.codiscreteWithin | eventual equality: Filter.EventuallyEq.codiscreteWithin_deriv, Filter.EventuallyEq.codiscreteWithin_derivWithin', Filter.EventuallyEq.codiscreteWithin_derivWithin | transitive |
+| Filter.cofinite | eventual equality: Function.update_eventuallyEq_cofinite | transitive |
+| Filter.comap | eventual equality: Filter.EventuallyEq.comp_comap | transitive |
+| Filter.map | eventual equality: Filter.eventuallyEq_map | transitive |
+| Filter.principal | eventual equality: MeromorphicAt.eventuallyEq_nhdsNE_of_eventuallyEq_codiscreteWithin, MeromorphicAt.eventuallyEq_zero_nhdsNE_of_eventuallyEq_zero_codiscreteWithin, Filter.EventuallyEq.div_mul_cancel | transitive |
+| MeasureTheory.ae | eventual equality: Filter.EventuallyEq.restrict, Filter.EventuallyEqSet.measure_eq, Filter.EventuallyEq.measure_eq | transitive |
+| nhdsSet | eventual equality: MeromorphicAt.eventually_nhdsSet_eventuallyEq_codiscreteWithin, Filter.EventuallyEq.self_of_nhdsSet | transitive |
+| AbsolutelyContinuousOnInterval.totalLengthFilter |  | transitive, eventual equality |
+| AddGroupFilterBasis.N |  | transitive, eventual equality |
+| AffineSpace.asymptoticNhds |  | transitive, eventual equality |
+| BoxIntegral.IntegrationParams.toFilter |  | transitive, eventual equality |
+| BoxIntegral.IntegrationParams.toFilterDistortion |  | transitive, eventual equality |
+| BoxIntegral.IntegrationParams.toFilterDistortioniUnion |  | transitive, eventual equality |
+
+## Pattern: functor
+
+| definition | laws stated | not stated |
+| --- | --- | --- |
+| BoundedLatticeHom.asBoolRing | composition: BoundedLatticeHom.asBoolRing_comp; identity: BoundedLatticeHom.asBoolRing_id |  |
+| CategoryTheory.Discrete.functor | composition: CategoryTheory.Discrete.compNatIsoDiscrete_hom_app, CategoryTheory.Discrete.compNatIsoDiscrete_inv_app, CategoryTheory.Discrete.equivalence_counitIso; identity: AlgebraicTopology.DoldKan.N₂Γ₂_inv_app_f_f, CategoryTheory.Discrete.equivalence_counitIso, CategoryTheory.Discrete.equivalence_unitIso |  |
+| CategoryTheory.EnrichedFunctor.forget | composition: CategoryTheory.EnrichedFunctor.forgetComp_hom_app, CategoryTheory.EnrichedFunctor.forgetComp_inv_app; identity: CategoryTheory.EnrichedFunctor.forgetId_hom_app, CategoryTheory.EnrichedFunctor.forgetId_inv_app |  |
+| CategoryTheory.Lax.StrongTrans.toLax | composition: CategoryTheory.Lax.StrongTrans.vComp_app, CategoryTheory.Lax.StrongTrans.vComp_naturality_hom, CategoryTheory.Lax.StrongTrans.vComp_naturality_inv; identity: CategoryTheory.Lax.StrongTrans.id.toLax |  |
+| CategoryTheory.Oplax.StrongTrans.toOplax | composition: CategoryTheory.Oplax.StrongTrans.vcomp_app, CategoryTheory.Oplax.StrongTrans.vcomp_naturality_hom, CategoryTheory.Oplax.StrongTrans.vcomp_naturality_inv; identity: CategoryTheory.Oplax.StrongTrans.id.toOplax |  |
+| CompleteLatticeHom.setPreimage | composition: CompleteLatticeHom.setPreimage_comp; identity: CompleteLatticeHom.setPreimage_id |  |
+| Finsupp.mapDomain.addMonoidHom | composition: Finsupp.mapDomain.addMonoidHom_comp; identity: Finsupp.mapDomain.addMonoidHom_id |  |
+| FreeAddCommGroup.map | composition: FreeAbelianGroup.map_comp, FreeAddCommGroup.map_comp; identity: FreeAbelianGroup.map_id, FreeAddCommGroup.map_id |  |
+| FreeAddMonoid.map | composition: FreeAddMonoid.map_comp; identity: FreeAddMonoid.map_id |  |
+| FreeCommGroup.map | composition: FreeCommGroup.map_comp; identity: FreeCommGroup.map_id |  |
+| FreeMonoid.map | composition: FreeMonoid.map_comp; identity: FreeMonoid.map_id |  |
+| Function.graph | composition: Function.graph_comp; identity: Function.graph_id |  |
+| InfHom.withTop | composition: InfHom.withTop_comp; identity: InfHom.withTop_id |  |
+| LatticeHom.withBotWithTop | composition: LatticeHom.withBotWithTop_comp; identity: LatticeHom.withBotWithTop_id |  |
+| LatticeHom.withTopWithBot | composition: LatticeHom.withTopWithBot_comp; identity: LatticeHom.withTopWithBot_id |  |
+| MeasureTheory.Lp.compMeasurePreserving | composition: MeasureTheory.Lp.compMeasurePreserving_comp; identity: MeasureTheory.Lp.compMeasurePreserving_id |  |
+| MvPolynomial.aeval | composition: MvPolynomial.aeval_comp_rename; identity: MvPolynomial.aevalTower_id, MvPolynomial.aeval_X_left |  |
+| MvPolynomial.bind₁ | composition: MvPolynomial.bind₁_comp_rename; identity: MvPolynomial.bind₁_X_left |  |
+| MvPolynomial.rename | composition: MvPolynomial.aeval_comp_rename, MvPolynomial.bind₁_comp_rename, MvPolynomial.rename_comp_rename; identity: MvPolynomial.killCompl_comp_rename, MvPolynomial.rename_id |  |
+| MvPowerSeries.rename | composition: MvPowerSeries.rename_comp_rename; identity: MvPowerSeries.killCompl_comp_rename, MvPowerSeries.rename_id |  |
+
+## Pattern: graded
+
+| definition | laws stated | not stated |
+| --- | --- | --- |
+| HolderWith | composition: HolderWith.comp; identity: HolderWith.const; monotone: HolderWith.mono, HolderWith.of_le |  |
+| LipschitzWith | composition: LipschitzWith.comp; identity: LipschitzWith.const, LipschitzWith.id; monotone: LipschitzWith.weaken |  |
+| AntilipschitzWith | composition: AntilipschitzWith.comp; identity: AntilipschitzWith.id | monotone |
+| MemHolder | composition: MemHolder.comp; monotone: MemHolder.of_le | identity |
+| Asymptotics.IsBigOWith | monotone: Asymptotics.IsBigOWith.mono, Asymptotics.IsBigOWith.weaken | composition, identity |
+| ContractingWith |  | composition, identity, monotone |
+| Nat.GrahamConjecture |  | composition, identity, monotone |
+| SuccDiffBounded |  | composition, identity, monotone |
+| VectorAll |  | composition, identity, monotone |
+| VectorEx |  | composition, identity, monotone |
+
+## Pattern: pairing
+
+| definition | laws stated | not stated |
+| --- | --- | --- |
+| dotProduct | additive: add_dotProduct, dotProduct_add; homogeneous: dotProduct_smul, smul_dotProduct; symmetric: dotProduct_comm |  |
+| AkraBazziRecurrence.sumTransform |  | additive, homogeneous, symmetric |
+| CategoryTheory.Abelian.Ext.bilinearComp |  | additive, homogeneous, symmetric |
+| CategoryTheory.Abelian.Ext.bilinearCompOfLinear |  | additive, homogeneous, symmetric |
+| Mathlib.Tactic.Matrix.ListMatrix.dotProduct |  | additive, homogeneous, symmetric |
+| RootPairing.pairing |  | additive, homogeneous, symmetric |
+
+## Pattern: ternary
+
+| definition | laws stated | not stated |
+| --- | --- | --- |
+| ProbabilityTheory.CondIndep | symmetry: ProbabilityTheory.CondIndep.symm | monotone |
+
+## Pattern: universal
+
+| definition | laws stated | not stated |
+| --- | --- | --- |
+| AddGroup.Abelianization.lift | unit: AddGroup.Abelianization.lift_of, AddGroup.Abelianization.lift_symm_apply, AddGroup.Abelianization.lift_unique; uniqueness: Abelianization.hom_ext, AddGroup.Abelianization.hom_ext |  |
+| AddMagma.FreeAddSemigroup.lift | unit: AddMagma.FreeAddSemigroup.lift_of, AddMagma.FreeAddSemigroup.lift_symm_apply, AddMagma.FreeAddSemigroup.lift_comp_of; uniqueness: FreeAddSemigroup.hom_ext, AddMagma.FreeAddSemigroup.hom_ext |  |
+| AddMonoid.Coprod.lift | unit: AddMonoid.Coprod.lift_apply_mk; uniqueness: AddMonoid.Coprod.hom_ext |  |
+| AddMonoidAlgebra.lift | unit: AddMonoidAlgebra.lift_unique', AddMonoidAlgebra.lift_single, AddMonoidAlgebra.lift_symm_apply; uniqueness: AddMonoidAlgebra.algHom_ext, AddMonoidAlgebra.ringHom_ext |  |
+| AdjoinRoot.lift | unit: AdjoinRoot.lift_of, AdjoinRoot.lift_comp_of, AdjoinRoot.lift_mk; uniqueness: AdjoinRoot.algHom_ext, AdjoinRoot.ringHom_ext |  |
+| FreeAddGroup.lift | unit: FreeAddGroup.lift_apply_of, FreeAddGroup.lift_unique, FreeAddGroup.lift_of_apply; uniqueness: FreeAddGroup.ext_hom |  |
+| FreeAddGroupBasis.lift | unit: FreeAddGroupBasis.lift_symm_apply; uniqueness: FreeAddGroupBasis.ext_hom |  |
+| FreeAddSemigroup.lift | unit: FreeAddSemigroup.lift_of_add, FreeAddSemigroup.lift_of, FreeAddSemigroup.lift_comp_of'; uniqueness: FreeAddSemigroup.hom_ext |  |
+| FreeAlgebra.lift | unit: FreeAlgebra.lift_ι_apply, FreeAlgebra.lift_comp_ι, FreeAlgebra.lift_unique; uniqueness: FreeAlgebra.hom_ext |  |
+| FreeCommRing.lift | unit: FreeCommRing.lift_comp_of, FreeCommRing.lift_of; uniqueness: FreeCommRing.hom_ext |  |
+| FreeGroup.lift | unit: FreeGroup.lift_apply_of, FreeGroup.lift_unique, FreeGroup.lift_of_eq_id; uniqueness: FreeGroup.ext_hom |  |
+| FreeGroupBasis.lift | unit: FreeGroupBasis.lift_symm_apply; uniqueness: FreeGroupBasis.ext_hom |  |
+| FreeLieAlgebra.lift | unit: FreeLieAlgebra.lift_comp_of, FreeLieAlgebra.lift_unique, FreeLieAlgebra.lift_of_apply; uniqueness: FreeLieAlgebra.hom_ext |  |
+| FreeNonUnitalNonAssocAlgebra.lift | unit: FreeNonUnitalNonAssocAlgebra.lift_unique, FreeNonUnitalNonAssocAlgebra.lift_comp_of, FreeNonUnitalNonAssocAlgebra.lift_symm_apply; uniqueness: FreeNonUnitalNonAssocAlgebra.hom_ext |  |
+| FreeRing.lift | unit: FreeRing.lift_of, FreeRing.lift_comp_of; uniqueness: FreeRing.hom_ext |  |
+| FreeSemigroup.lift | unit: FreeSemigroup.lift_of_mul, FreeSemigroup.lift_comp_of, FreeSemigroup.lift_symm_apply; uniqueness: FreeSemigroup.hom_ext |  |
+| Group.Abelianization.lift | unit: Abelianization.lift_symm_apply, Group.Abelianization.lift_symm_apply, Group.Abelianization.lift_apply_of; uniqueness: Abelianization.hom_ext, Group.Abelianization.hom_ext |  |
+| HNNExtension.lift | unit: HNNExtension.lift_of; uniqueness: HNNExtension.hom_ext |  |
+| IsFreeAddGroup.lift | unit: IsFreeAddGroup.lift_of, IsFreeAddGroup.lift_symm_apply; uniqueness: IsFreeAddGroup.ext_hom |  |
+| IsFreeGroup.lift | unit: IsFreeGroup.lift_of, IsFreeGroup.lift_symm_apply; uniqueness: IsFreeGroup.ext_hom |  |
 
 ## Name signatures
 

@@ -1,0 +1,372 @@
+{
+ "dataset": "mathlib-0c200c9",
+ "cases": [
+  {
+   "structure": "Category",
+   "case": "kernels",
+   "expect": {
+    "family": "ProbabilityTheory.Kernel",
+    "roles": [
+     "comp",
+     "id"
+    ]
+   }
+  },
+  {
+   "structure": "Category",
+   "case": "equivalences",
+   "expect": {
+    "family": "Equiv",
+    "roles": [
+     "comp",
+     "id"
+    ]
+   }
+  },
+  {
+   "structure": "Groupoid",
+   "case": "equivalences",
+   "expect": {
+    "family": "Equiv",
+    "roles": [
+     "comp",
+     "id",
+     "inverse"
+    ]
+   }
+  },
+  {
+   "structure": "Groupoid",
+   "case": "measurable equivalences",
+   "expect": {
+    "family": "MeasurableEquiv",
+    "roles": [
+     "comp",
+     "id",
+     "inverse"
+    ]
+   }
+  },
+  {
+   "structure": "Groupoid",
+   "case": "homeomorphisms",
+   "expect": {
+    "family": "Homeomorph",
+    "roles": [
+     "comp",
+     "id",
+     "inverse"
+    ]
+   }
+  },
+  {
+   "structure": "Category up to a sameness",
+   "case": "equivalences of categories",
+   "expect": {
+    "tier": 2,
+    "note": "found by the sameness report of tier 2"
+   }
+  },
+  {
+   "structure": "Symmetric monoidal",
+   "case": "kernels with ∥ₖ",
+   "expect": {
+    "family": "ProbabilityTheory.Kernel",
+    "roles": [
+     "tensor×",
+     "swap×"
+    ]
+   }
+  },
+  {
+   "structure": "Symmetric monoidal",
+   "case": "measurable equivalences",
+   "expect": {
+    "family": "MeasurableEquiv",
+    "roles": [
+     "tensor×",
+     "associator×",
+     "swap×",
+     "unitor×"
+    ]
+   }
+  },
+  {
+   "structure": "Two monoidal structures",
+   "case": "equivalences with × and ⊕",
+   "expect": {
+    "family": "Equiv",
+    "roles": [
+     "tensor×",
+     "tensor⊕"
+    ]
+   }
+  },
+  {
+   "structure": "Cartesian",
+   "case": "linear maps",
+   "expect": {
+    "family": "LinearMap",
+    "roles": [
+     "pairing",
+     "projection"
+    ]
+   }
+  },
+  {
+   "structure": "Copy-discard, Markov",
+   "case": "kernels",
+   "expect": {
+    "family": "ProbabilityTheory.Kernel",
+    "roles": [
+     "copy",
+     "discard"
+    ]
+   }
+  },
+  {
+   "structure": "Copy-discard, Markov",
+   "case": "SFinKer's instance",
+   "expect": {
+    "instance": "CategoryTheory.CopyDiscardCategory"
+   }
+  },
+  {
+   "structure": "Additive with biproducts",
+   "case": "linear maps",
+   "expect": {
+    "family": "LinearMap",
+    "roles": [
+     "injection×",
+     "projection",
+     "pairing",
+     "copairing×"
+    ]
+   }
+  },
+  {
+   "structure": "Dagger",
+   "case": "matrices with conjTranspose",
+   "expect": {
+    "family": "Matrix",
+    "roles": [
+     "inverse"
+    ]
+   }
+  },
+  {
+   "structure": "Pairing and adjoints",
+   "case": "dot product",
+   "expect": {
+    "pattern": "pairing",
+    "decl": "dotProduct",
+    "laws": [
+     "additive",
+     "homogeneous",
+     "symmetric"
+    ]
+   }
+  },
+  {
+   "structure": "Closed",
+   "case": "tensor-hom currying",
+   "expect": {
+    "pattern": "curry",
+    "decl": "TensorProduct.curry"
+   }
+  },
+  {
+   "structure": "Monad, Kleisli",
+   "case": "the Giry monad",
+   "expect": {
+    "family": "MeasureTheory.Measure",
+    "roles": [
+     "unit",
+     "bind",
+     "join",
+     "map"
+    ]
+   }
+  },
+  {
+   "structure": "Monad, Kleisli",
+   "case": "probability mass functions",
+   "expect": {
+    "family": "PMF",
+    "roles": [
+     "unit",
+     "bind"
+    ]
+   }
+  },
+  {
+   "structure": "Monad, Kleisli",
+   "case": "filters",
+   "expect": {
+    "family": "Filter",
+    "roles": [
+     "bind",
+     "join"
+    ]
+   }
+  },
+  {
+   "structure": "Galois connection",
+   "case": "submodules",
+   "expect": {
+    "family": "Submodule",
+    "roles": [
+     "map",
+     "comap"
+    ]
+   }
+  },
+  {
+   "structure": "Indexed poset",
+   "case": "sets, image and preimage",
+   "expect": {
+    "family": "Set",
+    "roles": [
+     "map",
+     "comap"
+    ]
+   }
+  },
+  {
+   "structure": "Monoid or semilattice action",
+   "case": "stopped processes",
+   "expect": {
+    "pattern": "action",
+    "decl": "MeasureTheory.stoppedProcess",
+    "laws": [
+     "composition"
+    ]
+   }
+  },
+  {
+   "structure": "Monoid or semilattice action",
+   "case": "indicators",
+   "expect": {
+    "pattern": "action",
+    "decl": "Set.indicator",
+    "laws": [
+     "composition"
+    ]
+   }
+  },
+  {
+   "structure": "Graded by a monoid",
+   "case": "Lipschitz maps",
+   "expect": {
+    "pattern": "graded",
+    "decl": "LipschitzWith",
+    "laws": [
+     "composition",
+     "identity",
+     "monotone"
+    ]
+   }
+  },
+  {
+   "structure": "Graded by a monoid",
+   "case": "Hölder maps",
+   "expect": {
+    "pattern": "graded",
+    "decl": "HolderWith",
+    "laws": [
+     "composition"
+    ]
+   }
+  },
+  {
+   "structure": "Functor between families",
+   "case": "functions into kernels",
+   "expect": {
+    "pattern": "functor",
+    "decl": "ProbabilityTheory.Kernel.deterministic",
+    "laws": [
+     "composition",
+     "identity"
+    ]
+   }
+  },
+  {
+   "structure": "Universal property",
+   "case": "free groups",
+   "expect": {
+    "pattern": "universal",
+    "decl": "FreeGroup.lift",
+    "laws": [
+     "unit",
+     "uniqueness"
+    ]
+   }
+  },
+  {
+   "structure": "Universal property",
+   "case": "polynomial evaluation",
+   "expect": {
+    "pattern": "universal",
+    "decl": "MvPolynomial.aeval",
+    "laws": [
+     "unit",
+     "uniqueness"
+    ]
+   }
+  },
+  {
+   "structure": "Site and sheaf",
+   "case": "matching families on presieves",
+   "expect": {
+    "restriction": "CategoryTheory.Presieve.FamilyOfElements.restrict"
+   }
+  },
+  {
+   "structure": "Localization operator (nucleus)",
+   "case": "localization by stopping times",
+   "expect": {
+    "operator": "ProbabilityTheory.Locally",
+    "laws": [
+     "monotone",
+     "inflationary",
+     "idempotent",
+     "meets"
+    ]
+   }
+  },
+  {
+   "structure": "Filter of restrictions, germs",
+   "case": "neighbourhoods",
+   "expect": {
+    "pattern": "filter",
+    "decl": "nhds",
+    "laws": [
+     "transitive",
+     "eventual equality"
+    ]
+   }
+  },
+  {
+   "structure": "Filter of restrictions, germs",
+   "case": "almost everywhere",
+   "expect": {
+    "pattern": "filter",
+    "decl": "MeasureTheory.ae",
+    "laws": [
+     "eventual equality"
+    ]
+   }
+  },
+  {
+   "structure": "Axioms without completeness (graphoid)",
+   "case": "conditional independence",
+   "expect": {
+    "pattern": "ternary",
+    "decl": "ProbabilityTheory.CondIndep",
+    "laws": [
+     "symmetry"
+    ]
+   }
+  }
+ ]
+}

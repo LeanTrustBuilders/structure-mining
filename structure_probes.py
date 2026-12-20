@@ -10,6 +10,7 @@ usage:
   python3 -I structure_probes.py --dataset DIR --out FILE.json [--md FILE.md] [--scope project|all]
                                  [--top N] [thresholds]
   python3 -I structure_probes.py --dataset DIR --sites DEFINITION
+  python3 -I structure_probes.py --check CASES.json REPORT.json
   python3 -I structure_probes.py --self-test
 
 Probes (sections of the JSON output). Those marked (statement) need the dataset's `statement`
@@ -33,6 +34,9 @@ facet (pretty-printed binder types and conclusions) and are skipped without it.
   operators     (statement) closure-like operators on sets or predicates (locally, localization,
                 closure, ...) and which laws of a nucleus theorems state (monotone, inflationary,
                 idempotent, preserving meets): a nucleus is a topology, whose fixed points are sheaves
+  patterns      (statement) structures one definition's type shows, with the laws its lemmas' names
+                state: action (`op_op`), graded predicate, functor, universal `lift`, currying,
+                filter (transitivity), pairing, ternary independence relation
   gluing        (statement) restrictions along an order (`restrict x (h : V ≤ U)`, a `comap` along
                 `≤`: a presheaf on a poset), and the theorems saying a property or an element is
                 determined by its restrictions to the pieces of a cover (locality, gluing)
@@ -166,6 +170,8 @@ def parse():
                    help="leak: constants used by more proofs than this are generic, never leaks")
     p.add_argument("--sites", metavar="DEFINITION",
                    help="list the inline uses of one definition, by the lemma they reach for, and stop")
+    p.add_argument("--check", nargs=2, metavar=("CASES", "REPORT"),
+                   help="whether the report (a JSON output) finds the known cases of a benchmark, and stop")
     p.add_argument("--self-test", action="store_true")
     return p.parse_args()
 
@@ -480,6 +486,13 @@ def classify(rec):
         _, s1, t1, _ = endpoints(homs[0]["type"])
         if (s1, t1) == (tgt, src) and s1 != t1:
             roles.append(("inverse", {}))
+    # a converse that swaps two arguments other than the last two: `Matrix m n α → Matrix n m α`
+    if not roles and len(explicit) == 1:
+        hA, aA = head_args(explicit[0]["type"])
+        if hA == H and len(aA) == len(ac):
+            diff = [k for k in range(len(ac)) if aA[k] != ac[k]]
+            if len(diff) == 2 and (aA[diff[0]], aA[diff[1]]) == (ac[diff[1]], ac[diff[0]]):
+                roles.append(("inverse", {}))
     if len(homs) == 2 and objects_only:
         (_, s1, t1, _), (_, s2, t2, _) = (endpoints(b["type"]) for b in homs)
         if (t2 == s1 and (s2, t1) == (src, tgt)) or (t1 == s2 and (s1, t2) == (src, tgt)):
@@ -732,6 +745,47 @@ def probe_inline(ds, shapes, args):
     return rows
 
 
+def check_cases(cases_path, report_path):
+    """Whether a report finds the known cases of a benchmark (`benchmark/mathlib-cases.json`): for each
+    structure of the catalogue, a family's roles, an operator's laws, a pattern's laws, an instance,
+    a restriction."""
+    res = json.loads(Path(report_path).read_text())
+    fams = {f["family"]: f for f in res.get("shapes", [])}
+    ops = {r["operator"]: r for r in res.get("operators", [])}
+    pats = {(k, r["decl"]): r for k, rows in res.get("patterns", {}).items() for r in rows}
+    restr = {r["restriction"] for r in res.get("gluing", [])}
+    inst = {c for v in res.get("instances", {}).values() for c, _ in v}
+    found = collections.Counter()
+    print("| Structure | Case | Expected | Found |\n| --- | --- | --- | --- |")
+    for c in json.loads(Path(cases_path).read_text())["cases"]:
+        e = c["expect"]
+        if "tier" in e:
+            verdict, got = "tier 2", e["note"]
+        elif "roles" in e:
+            have = set(fams.get(e["family"], {}).get("roles", {}))
+            miss = [r for r in e["roles"] if r not in have]
+            verdict, got = ("✓" if not miss else "✗"), (f"missing {', '.join(miss)}" if miss else "all roles")
+        elif "operator" in e:
+            r = ops.get(e["operator"])
+            miss = [l for l in e["laws"] if not r or l not in r["laws"]]
+            verdict, got = ("✓" if r and not miss else "✗"), ("not found" if not r else
+                                                              f"missing {', '.join(miss)}" if miss else "all laws")
+        elif "pattern" in e:
+            r = pats.get((e["pattern"], e["decl"]))
+            miss = [l for l in e.get("laws", []) if not r or l not in r["laws"]]
+            verdict, got = ("✓" if r and not miss else "✗"), ("not found" if not r else
+                                                              f"missing {', '.join(miss)}" if miss else "found")
+        elif "instance" in e:
+            verdict, got = ("✓" if e["instance"] in inst else "✗"), ""
+        else:
+            verdict, got = ("✓" if e["restriction"] in restr else "✗"), ""
+        found[verdict] += 1
+        what = ", ".join(f"{k}: {v}" if not isinstance(v, list) else f"{k}: {', '.join(v)}" for k, v in e.items()
+                         if k not in ("note", "tier"))
+        print(f"| {c['structure']} | {c['case']} | {what} | {verdict} {got} |")
+    print(f"\n{found['✓']} found, {found['✗']} missed, {found['tier 2']} left to tier 2")
+
+
 def print_sites(ds, name, args):
     """Every site of `inline_sites` for the definition `name`, by lemma: a refactor's checklist."""
     if name not in ds.id:
@@ -744,6 +798,144 @@ def print_sites(ds, name, args):
         for channel in ("def", "defeq"):
             for t in sorted(v.get(channel, ()), key=lambda t: (ds.module[t], ds.name[t])):
                 print(f"  [{channel}] {ds.module[t]}: {ds.name[t]}")
+
+
+# --- patterns: structures read from one definition's shape and its lemmas' names --------------------
+
+GRADE_TYPES = {"NNReal", "ℝ≥0", "ℝ", "Real", "ENNReal", "ℝ≥0∞", "ℕ", "ℤ", "ℚ"}
+PAIRING_HINT = re.compile(r"(?i)^(inner|dotProduct|pairing|\w*Pairing|\w*pairing|\w*Form|bilin\w*)$")
+TERNARY_HINT = re.compile(r"(?i)indep|separat|dsep")
+UNIT_NAMES = {"of", "X", "ι", "mk", "single", "C", "pure", "η"}
+# how an action's composition law combines the two parameters (`op m (op n x) = op (m * n) x`); the
+# datasets record a projection by its structure (`Min` for `⊓`, also on sets)
+COMBINE = ("HMul", "HAdd", "Mul", "Add", "Min", "Max", "Inter", "Union", "HSMul", "HVAdd", "Function.comp")
+
+
+def arrow_join(types):
+    return " → ".join(f"({t})" if ("→" in tokens(t) and t is not types[-1]) else t for t in types)
+
+
+def tensor_factors(s):
+    """`A ⊗ B`, `A × B` or `TensorProduct R A B` -> (A, B)."""
+    for conn in ("⊗", "×"):
+        if (f := split_conn(s, conn)):
+            return f
+    h, a = head_args(s)
+    return (a[-2], a[-1]) if h in ("TensorProduct", "TensorProduct.{u_1}") and len(a) >= 3 else None
+
+
+def probe_patterns(ds, stmt, shapes, args):
+    """Structures that one definition's type shows, with the laws its lemmas' names state: an action
+    of a monoid (`op m (op n x) = op (m * n) x` as `op_op`), a predicate graded by a constant
+    (`LipschitzWith K f`), a map between two families of morphisms (a functor), a `lift` out of a
+    free object or quotient, currying (a closed structure), a filter (and its transitivity), a
+    pairing, a ternary relation (independence)."""
+    out = collections.defaultdict(list)
+    exists = lambda n: n in ds.id and ds.kind[ds.id[n]] == "theorem"
+    users = lambda i: [ds.name[int(t)] for t in ds.into("statement", i) if ds.kind[int(t)] == "theorem"]
+    fam_comp = {f["family"]: f["roles"] for f in shapes if "comp" in f["roles"]}
+    combine = {ds.id[c] for c in COMBINE if c in ds.id}
+    combines = lambda t: bool(combine & {int(j) for j in ds.out("statement", ds.id[t])})
+
+    def named(name, *forms):
+        """Theorems named `forms` around the definition `name` (`{n}` its last component)."""
+        ns, n = ns_of(name), last(name)
+        hits = []
+        for form in forms:
+            for c in (f"{ns}.{form.format(n=n)}" if ns else form.format(n=n), f"{name}.{form.format(n=n)}"):
+                if exists(c):
+                    hits.append(c)
+        return sorted(set(hits))
+
+    def row(pattern, name, laws, **extra):
+        laws = {k: v for k, v in laws.items()}
+        laws = {k: list(dict.fromkeys(v)) for k, v in laws.items()}
+        out[pattern].append(dict({"decl": name, "laws": {k: v[:3] for k, v in laws.items() if v},
+                                  "gaps": [k for k, v in laws.items() if not v]}, **extra))
+
+    for name, rec in stmt.items():
+        i = ds.id.get(name)
+        if i is None or ds.kind[i] != "definition" or not ds.in_scope(i, args.scope) or AUX.search(name):
+            continue
+        bs = [b for b in rec.get("binders", []) if b.get("explicit") and b.get("role") != "hypothesis"]
+        types = [strip(b["type"]) for b in bs]
+        concl = strip(rec.get("conclusion", ""))
+        short = last(name)
+        # an action: `op (m : M) (x : X) … : X`, with `op_op` (composition)
+        for j in range(len(bs)):
+            rest = arrow_join(types[j + 1:] + [concl])
+            xs = [k for k in range(j + 1) if types[k] == rest and bs[k].get("role") == "variable"]
+            ms = [k for k in range(j + 1) if k not in xs and types[k] != rest and bs[k].get("role") == "variable"]
+            if xs and ms and (comp := [t for t in named(name, "{n}_{n}") if combines(t)]):
+                row("action", name, {"composition": comp, "identity": named(
+                    name, "{n}_top", "{n}_one", "{n}_zero", "{n}_univ", "{n}_id", "{n}_refl", "{n}_self")},
+                    acting=types[ms[0]], on=rest)
+                break
+        # a predicate graded by a constant: `P (K : ℝ≥0) (f : α → β) : Prop`
+        if concl == "Prop" and len(bs) >= 2 and types[0] in GRADE_TYPES and "→" in tokens(types[-1]):
+            row("graded", name, {"composition": named(name, "comp", "{n}_comp"),
+                                 "identity": named(name, "id", "{n}_id", "const"),
+                                 "monotone": named(name, "weaken", "mono", "mono_const", "of_le")})
+        # a ternary relation named like an independence
+        if concl == "Prop" and TERNARY_HINT.search(short):
+            same = collections.Counter(types)
+            if same and same.most_common(1)[0][1] >= 3:
+                row("ternary", name, {"symmetry": named(name, "symm", "{n}_comm", "{n}_symm"),
+                                      "monotone": named(name, "mono", "of_le", "{n}_of_le", "mono_left", "mono_right")})
+        # a pairing
+        if PAIRING_HINT.match(short) and len(bs) >= 2 and concl != "Prop" and types[-1] == types[-2] \
+                and types[-1] != concl:
+            row("pairing", name, {"additive": named(name, "{n}_add", "add_{n}", "{n}_add_left", "{n}_add_right"),
+                                  "homogeneous": named(name, "{n}_smul", "smul_{n}", "{n}_smul_left", "{n}_smul_right"),
+                                  "symmetric": named(name, "{n}_comm", "{n}_symm", "{n}_swap")})
+        # a filter, and its transitivity (`eventually_eventually_nhds`)
+        if head_args(concl)[0] == "Filter":
+            ev = [u for u in users(i) if "EventuallyEq" in u or "eventuallyEq" in u]
+            row("filter", name, {"transitive": named(name, "eventually_eventually_{n}", "{n}.eventually_eventually")
+                                 + [n for n in (f"eventually_eventually_{short}", f"Filter.eventually_eventually_{short}")
+                                    if exists(n)],
+                                 "eventual equality": ev})
+        # currying: `(f : H (A ⊗ B) C) : H A (H B C)`, or the bundled `H (A ⊗ B) C ⟶ H A (H B C)`
+        for src, tgt in ([(types[-1], concl)] if types else []) + [tuple(endpoints(concl)[1:3])
+                                                                    if endpoints(concl) else (None, None)]:
+            e1, e2 = (endpoints(src) if src else None), (endpoints(tgt) if tgt else None)
+            if e1 and e2 and e1[0] == e2[0] and (ab := tensor_factors(e1[1])) and ab[0] == e2[1] \
+                    and (e3 := endpoints(e2[2])) and e3[0] == e1[0] and (e3[1], e3[2]) == (ab[1], e1[2]):
+                row("curry", name, {"uncurry": named(name, "uncurry_{n}", "{n}_uncurry")})
+                break
+        # a map from the morphisms of one family to those of another: a functor
+        if bs and bs[0].get("role") == "variable" and (e1 := endpoints(types[0])) and (e2 := endpoints(concl)):
+            a = e1[0] if e1[0] == "→" else (resolve(e1[0], ns_of(name), ds.id))
+            b = rec.get("conclusionHead") or resolve(e2[0], ns_of(name), ds.id)
+            if a != b and b in fam_comp and (a == "→" or a in fam_comp):
+                cb = {ds.id[d] for d in fam_comp[b].get("comp", []) if d in ds.id}
+                ib = {ds.id[d] for d in fam_comp[b].get("id", []) if d in ds.id}
+                ca = {ds.id["Function.comp"]} if a == "→" and "Function.comp" in ds.id else \
+                    {ds.id[d] for d in fam_comp.get(a, {}).get("comp", []) if d in ds.id}
+                tu = theorem_users(ds, {i})
+                row("functor", name, {"composition": sorted(ds.name[t] for t in tu & theorem_users(ds, cb)
+                                                            & theorem_users(ds, ca))[:3] if cb and ca else [],
+                                      "identity": sorted(ds.name[t] for t in tu & theorem_users(ds, ib))[:3] if ib else []},
+                    source=a, target=b)
+        # a lift out of a free object or quotient: `lift (f : α → M) : H (F α) M`, or `(α → M) ≃ (F α →* M)`
+        forms = []
+        if bs and (ef := endpoints(types[0])) and (ec := endpoints(concl)) and ec[2] == ef[2] and ec[1] != ef[1] \
+                and head_args(ec[1])[0] not in (None, ef[1]):
+            forms.append(ec[1])
+        h, a2 = head_args(concl)
+        if h and h.startswith("≃") and len(a2) == 2 and (ef := endpoints(a2[0])) and (ec := endpoints(a2[1])) \
+                and ec[2] == ef[2] and ec[1] != ef[1]:
+            forms.append(ec[1])
+        if forms and short in ("lift", "aeval", "eval₂Hom", "desc", "extend", "liftHom", "liftAlgHom", "liftRingHom"):
+            unit = [t for t in users(i) if last(t).startswith(short + "_") and
+                    any(last(ds.name[int(j)]) in UNIT_NAMES for j in ds.out("statement", ds.id[t]))]
+            fh = head_args(forms[0])[0] or ""
+            ext = [n for n in (f"{fh}.ext_hom", f"{fh}.hom_ext", f"{fh}.algHom_ext", f"{fh}.ringHom_ext", f"{ns_of(name)}.hom_ext",
+                               f"{name}.ext", f"{ns_of(name)}.ext_hom") if exists(n)]
+            row("universal", name, {"unit": unit[:3], "uniqueness": ext}, free=forms[0])
+    for k in out:
+        out[k].sort(key=lambda r: (len(r["gaps"]), r["decl"]))
+    return dict(out)
 
 
 def heads_class(cname, concl):
@@ -1023,6 +1215,10 @@ def markdown(res, top):
     table("Inline uses", ["definition", "family", "sites", "modules", "lemmas reached by unfolding it (def/defeq sites)"],
           [[r["op"], r["family"] or "", r["sites"], r["modules"],
             ", ".join(f"{l['lemma']} ({l['def']}/{l['defeq']})" for l in r["lemmas"][:4])] for r in res.get("inline", [])])
+    for pattern, rows_ in sorted(res.get("patterns", {}).items()):
+        table(f"Pattern: {pattern}", ["definition", "laws stated", "not stated"],
+              [[r["decl"], "; ".join(f"{k}: {', '.join(v)}" for k, v in r["laws"].items()), ", ".join(r["gaps"])]
+               for r in rows_])
     table("Name signatures", ["namespace", "signature", "absent"],
           [[r["namespace"], r["signature"], ", ".join(r["laws_absent"])] for r in res["names"]])
     table("Existing instances", ["family", "class: declaration"],
@@ -1072,6 +1268,7 @@ def run(args):
         res["leak"] = probe_leak(ds, shapes, args)
         res["operators"] = probe_operators(ds, stmt, args)
         res["gluing"] = probe_gluing(ds, shapes, args)
+        res["patterns"] = probe_patterns(ds, stmt, shapes, args)
     res["inline"] = probe_inline(ds, shapes, args)
     res["instances"] = probe_instances(ds, fam_ops, stmt)
     res["parallel"], res["duplicates"] = probe_parallel(ds, suffixes, args)
@@ -1106,6 +1303,7 @@ def self_test():
     assert roles([("m", "Measure (Measure α)")], "Measure α", "α") == ["join"]
     assert roles([("f", "α → β"), ("m", "Measure α")], "Measure β", "αβ") == ["map"]
     assert roles([("f", "α → β"), ("hf", "Measurable f")], "Kernel α β", "αβ") == ["of_function"]
+    assert roles([("M", "Matrix m n α")], "Matrix n m α") == ["inverse"]
     assert roles([("n", "ℕ"), ("a", "α")], "List α", "α") == []
     assert roles([("x", "F U"), ("h", "V ≤ U")], "F V") == ["comap"]
     assert roles([("x", "F U"), ("h", "U ⊆ V")], "F V") == ["map"]
@@ -1132,6 +1330,8 @@ def main():
     args = parse()
     if args.self_test:
         return self_test()
+    if args.check:
+        return check_cases(*args.check)
     if args.sites and args.dataset:
         return print_sites(Dataset(args.dataset), args.sites, args)
     if not args.dataset or not args.out:
