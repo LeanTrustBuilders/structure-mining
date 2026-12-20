@@ -31,8 +31,11 @@ facet (pretty-printed binder types and conclusions) and are skipped without it.
                 operations) to use a lemma about what it is built from: the lemma the definition
                 lacks, and the sites a refactor adding it rewrites (`--sites foo` lists them)
   operators     (statement) closure-like operators on sets or predicates (locally, localization,
-                closure, ...) and how many theorems relate them to meets and to the order, the
-                interactions that the nucleus laws need
+                closure, ...) and which laws of a nucleus theorems state (monotone, inflationary,
+                idempotent, preserving meets): a nucleus is a topology, whose fixed points are sheaves
+  gluing        (statement) restrictions along an order (`restrict x (h : V ≤ U)`, a `comap` along
+                `≤`: a presheaf on a poset), and the theorems saying a property or an element is
+                determined by its restrictions to the pieces of a cover (locality, gluing)
   parallel      namespaces with similar sets of declaration names, the names most neighbours have
                 and a namespace lacks, and theorems with equal meaning hashes under different names
   docstrings    structural keywords in docstrings, by namespace
@@ -105,6 +108,10 @@ REQUIRED_PAIRS = ([("comp", "id"), ("inverse", "comp"), ("inverse", "id"), ("cop
                   + [(r + c, "tensor" + c) for c in "×⊕" for r in ("swap", "associator", "unitor")])
 MAP_PAIRS = [("map", "act.comp"), ("map", "act.id"), ("comap", "act.comp"), ("comap", "act.id"),
              ("map", "comap")]
+
+# an order as the morphisms of a category: a proof of `V ≤ U` is the morphism. Statements print proofs
+# as `⋯`, so `restrict_restrict` names no `le_trans`: its functoriality is found by lemma names
+ORDER_RELS = ("≤", "⊆")
 
 # composition and identity of the morphisms written with an infix arrow (upstream, so never classified)
 INFIX_HOMS = {"→": ("Function.comp", "id"), "⟶": ("CategoryTheory.CategoryStruct.comp", "CategoryTheory.CategoryStruct.id"),
@@ -399,6 +406,16 @@ def classify(rec):
                     roles.append(("map", {"acting": ef[0], "family": hc, "acting_head": f.get("head")}))
                 elif (ef[1], ef[2]) == (y, x):
                     roles.append(("comap", {"acting": ef[0], "family": hc, "acting_head": f.get("head")}))
+            # along the order of the index: `restrict (x : F U) (h : V ≤ U) : F V` is a `comap` along
+            # `≤` (a presheaf on a poset), `extend (x : F U) (h : U ≤ V) : F V` a `map`
+            for h in binders:
+                t = tokens(strip(h["type"]))
+                if h is A or h.get("role") == "instance" or len(t) != 3 or t[1] not in ORDER_RELS:
+                    continue
+                if (t[0], t[2]) == (y, x):
+                    roles.append(("comap", {"acting": t[1], "family": hc, "acting_head": t[1]}))
+                elif (t[0], t[2]) == (x, y):
+                    roles.append(("map", {"acting": t[1], "family": hc, "acting_head": t[1]}))
         if roles:
             return roles
     # a monad on a type constructor `M`, `α` a type variable of the declaration: unit `(a : α) : M α`,
@@ -536,7 +553,7 @@ def probe_shapes(ds, args, stmt):
     for key, roles in fam.items():
         acting = sorted({m["acting"] for m in maps if m["family"] == key})
         out.append({"family": key, "roles": {r: sorted(v) for r, v in sorted(roles.items())},
-                    "acting": acting})
+                    "acting": acting, "along": {m["decl"]: m["acting"] for m in maps if m["family"] == key}})
     out.sort(key=lambda r: (-len(r["roles"]), r["family"]))
     return out
 
@@ -561,6 +578,8 @@ def probe_interactions(ds, shapes):
                 cn, iname = INFIX_HOMS.get(act, (act + ".comp", act + ".id"))
                 comp = {ds.id[c] for c in (cn, act + ".trans") if c in ds.id}
                 idd = {ds.id[c] for c in (iname, act + ".refl") if c in ds.id}
+                if act in ORDER_RELS:  # by names below
+                    continue
                 if act in ds.id and act in fams:
                     comp |= {ds.id[d] for d in fams[act]["roles"].get("comp", []) if d in ds.id}
                     idd |= {ds.id[d] for d in fams[act]["roles"].get("id", []) if d in ds.id}
@@ -572,6 +591,25 @@ def probe_interactions(ds, shapes):
         for a, b in pairs:
             if a in users and b in users:
                 cells.append({"pair": [a, b], "theorems": len(users[a] & users[b])})
+        # along an order: `restrict_restrict` (composition) and `restrict_self` (identity), by name
+        for role in ("map", "comap"):
+            along = [d for d in f["roles"].get(role, []) if f.get("along", {}).get(d) in ORDER_RELS and d in ds.id]
+            if not along:
+                continue
+            comp = idd = 0
+            for d in along:
+                r = re.escape(last(d))
+                for t in theorem_users(ds, {ds.id[d]}):
+                    tl = last(ds.name[t])
+                    comp += bool(re.search(r + ".*" + r, tl) or re.search(r + r"_(trans|comp)(_|$)", tl))
+                    idd += bool(re.search(r + r"_(refl|rfl|self|id|le_refl|le_rfl|eq_self|eq_id)(_|$)", tl))
+            cells += [{"pair": [role, "act.comp"], "theorems": comp}, {"pair": [role, "act.id"], "theorems": idd}]
+        # a pair counted twice (along morphisms and along the order): the larger count
+        merged = {}
+        for c in cells:
+            k = tuple(c["pair"])
+            merged[k] = max(merged.get(k, 0), c["theorems"])
+        cells = [{"pair": list(k), "theorems": v} for k, v in merged.items()]
         if cells:
             rows.append({"family": f["family"], "cells": cells,
                          "gaps": [c["pair"] for c in cells if c["theorems"] == 0]})
@@ -741,7 +779,32 @@ def probe_instances(ds, families, stmt=None):
     return {k: sorted(map(list, v)) for k, v in found.items()}
 
 
+def predicate_domain(ty):
+    """`D` for a predicate type `D → Prop` (after any binders: `{R S} → … → (R →+* S) → Prop`)."""
+    parts = split_arrows(strip(ty))
+    return strip(parts[-2]) if len(parts) >= 2 and parts[-1] == "Prop" else None
+
+
+def split_arrows(s):
+    """The top-level pieces of `A → B → C`."""
+    out, cur = [], []
+    for tok in tokens(s):
+        if tok == "→":
+            out.append(" ".join(cur))
+            cur = []
+        else:
+            cur.append(tok)
+    return out + [" ".join(cur)]
+
+
+# the laws of a nucleus j on predicates or sets (a Lawvere-Tierney topology): monotone, inflationary
+# (p ≤ j p), idempotent (j (j p) = j p), and preserving meets (j (p ⊓ q) = j p ⊓ j q). Its fixed points
+# are the sheaves: `Locally` on processes, by stopping times
+NUCLEUS = ("monotone", "inflationary", "idempotent", "meets")
+
+
 def probe_operators(ds, stmt, args):
+    """Closure-like operators (named so) on sets or predicates, and which nucleus laws theorems state."""
     meet = {ds.id[c] for c in MEET_CONSTS if c in ds.id}
     order = {ds.id[c] for c in ORDER_CONSTS if c in ds.id}
     rows = []
@@ -751,20 +814,89 @@ def probe_operators(ds, stmt, args):
             continue
         if not OPERATOR_HINT.match(last(name)):
             continue
-        # an operator maps a set or predicate to one of the same type, possibly curried (`Locally p … : Prop`)
+        # an operator maps a set or predicate to one of the same type, possibly curried: `Locally p 𝓕 X P`
+        # is a predicate on `X`, as `p` is (a predicate binder may be recorded as a type binder)
         rec = stmt[name]
-        types = [strip(b["type"]) for b in rec.get("binders", []) if b.get("explicit") and b.get("role") == "variable"]
+        exp = [b for b in rec.get("binders", []) if b.get("explicit") and b.get("role") != "instance"]
+        types = [strip(b["type"]) for b in exp]
         concl = strip(rec.get("conclusion", ""))
-        if not (concl in types or (concl == "Prop" and any(t.endswith("→ Prop") for t in types))):
+        domains = {d for t in types if (d := predicate_domain(t))}
+        if not (concl in types or (concl == "Prop" and (domains & set(types) or any(t.endswith("→ Prop")
+                                                                                 for t in types)))):
             continue
+        s_ = last(name)
+        s_ = s_[:1].lower() + s_[1:]
+        twice = re.compile(re.escape(s_) + r".*" + re.escape(s_), re.I)
+        inflating = {f"subset_{s_}", f"le_{s_}", f"self_le_{s_}", f"{s_}_of", "of_prop", "of_self"}
         thms = [int(t) for t in ds.into("statement", i) if ds.kind[int(t)] == "theorem"]
-        with_meet = sum(1 for t in thms if meet & set(int(j) for j in ds.out("statement", t)))
-        with_order = sum(1 for t in thms if order & set(int(j) for j in ds.out("statement", t)))
-        rows.append({"operator": name, "theorems": len(thms), "with_meet": with_meet,
-                     "with_order": with_order,
-                     "gaps": [g for g, c in (("meet", with_meet), ("order", with_order)) if c == 0]})
-    rows.sort(key=lambda r: (-len(r["gaps"]), -r["theorems"], r["operator"]))
+        laws = collections.Counter()
+        for t in thms:
+            st = {int(j) for j in ds.out("statement", t)}
+            tl = last(ds.name[t])
+            if meet & st:
+                laws["meets"] += 1
+            if order & st or re.search(r"(^|_)mono(tone)?(_|$)", tl):
+                laws["monotone"] += 1
+            if tl in inflating or (ns_of(ds.name[t]) == name and tl in ("of_prop", "of_self", "of")):
+                laws["inflationary"] += 1
+            if twice.search(tl):
+                laws["idempotent"] += 1
+        rows.append({"operator": name, "theorems": len(thms), "laws": {k: laws[k] for k in NUCLEUS if laws[k]},
+                     "gaps": [k for k in NUCLEUS if not laws[k]]})
+    rows.sort(key=lambda r: (len(r["gaps"]), -r["theorems"], r["operator"]))
     return rows
+
+
+# a cover in a statement: the pieces' supremum or union, or a covering sieve
+COVER = re.compile(r"⨆|⋃|\biSup\b|\biUnion\b|\bsSup\b|\bsUnion\b|Covering|IsCover|\bcover")
+
+
+def gluing_kind(rec, r):
+    """`locality` or `gluing` for a theorem with a hypothesis about the restrictions (named `r`) of an
+    element to every piece of a cover, and a conclusion about the element itself, else None."""
+    hyps = [b["type"] for b in rec.get("binders", []) if b.get("role") != "instance"]
+    concl = strip(rec.get("conclusion", ""))
+    named = re.compile(r"(?<![\w'])" + re.escape(r) + r"(?![\w'])")
+    pieces = [h for h in hyps if strip(h).startswith("∀") and named.search(h)]
+    if not pieces or not COVER.search(" ".join(hyps + [concl])):
+        return None
+    if concl.startswith("∃"):
+        return "gluing"
+    return None if named.search(concl) else "locality"
+
+
+def probe_gluing(ds, shapes, args):
+    """For the restrictions along an order (`comap` along `≤` or `⊆`, a presheaf on a poset): theorems
+    with a hypothesis about every restriction of an element to the pieces of a cover (`∀ i, P (x.restrict
+    (h i))`, the cover `⨆ i, U i = U`) and a conclusion about the element itself: locality (`P x`,
+    `x = y`) or gluing (`∃ x, …`). A presheaf with both is a sheaf candidate."""
+    restr = {d: f["family"] for f in shapes for d in f["roles"].get("comap", [])
+             if d in ds.id and f.get("along", {}).get(d) in ORDER_RELS}
+    cand = collections.defaultdict(set)
+    for d in restr:
+        for t in ds.into("statement", ds.id[d]):
+            if ds.kind[int(t)] == "theorem":
+                cand[ds.name[int(t)]].add(d)
+    keep = lambda n: n in cand
+    recs = ds.facet("statement", keep=keep)
+    if recs is None and "signature" in ds.facet_files:
+        recs = {n: r for n, r in ((n, statement_from_signature(r))
+                                  for n, r in ds.facet("signature", keep=keep).items()) if r}
+    rows = collections.defaultdict(lambda: {"locality": [], "gluing": []})
+    for t, ops in cand.items():
+        rec = (recs or {}).get(t)
+        for d in ops if rec else ():
+            kind = gluing_kind(rec, last(d))
+            if kind:
+                rows[(restr[d], d)][kind].append(t)
+    out = [{"family": fam, "restriction": d, "locality": sorted(v["locality"]), "gluing": sorted(v["gluing"])}
+           for (fam, d), v in rows.items()]
+    # the restrictions with neither: presheaves on a poset, no sheaf condition stated
+    seen = {r["restriction"] for r in out}
+    out += [{"family": fam, "restriction": d, "locality": [], "gluing": []} for d, fam in restr.items() if d not in seen]
+    out.sort(key=lambda r: (-(bool(r["locality"]) + bool(r["gluing"])), -len(r["locality"]) - len(r["gluing"]),
+                            r["family"]))
+    return out
 
 
 def probe_parallel(ds, suffixes, args):
@@ -895,8 +1027,14 @@ def markdown(res, top):
           [[r["namespace"], r["signature"], ", ".join(r["laws_absent"])] for r in res["names"]])
     table("Existing instances", ["family", "class: declaration"],
           [[k, "; ".join(f"{c}: {d}" for c, d in v[:3])] for k, v in sorted(res["instances"].items())])
-    table("Operators", ["operator", "theorems", "with meet", "with order"],
-          [[r["operator"], r["theorems"], r["with_meet"], r["with_order"]] for r in res.get("operators", [])])
+    table("Operators", ["operator", "theorems", "nucleus laws stated (theorems)", "not stated"],
+          [[r["operator"], r["theorems"], ", ".join(f"{k} ({v})" for k, v in r["laws"].items()), ", ".join(r["gaps"])]
+           for r in res.get("operators", [])])
+    table("Restriction and gluing", ["family", "restriction", "locality theorems", "gluing theorems"],
+          [[r["family"], r["restriction"], ", ".join(r["locality"][:3]) + (f" and {len(r['locality']) - 3} more"
+                                                                             if len(r["locality"]) > 3 else ""),
+            ", ".join(r["gluing"][:3]) + (f" and {len(r['gluing']) - 3} more" if len(r["gluing"]) > 3 else "")]
+           for r in res.get("gluing", [])])
     table("Parallel namespaces", ["namespace", "absent", "neighbours"],
           [[r["namespace"], ", ".join(r["absent"][:8]), ", ".join(n for n, _ in r["neighbours"][:3])]
            for r in res["parallel"]])
@@ -933,6 +1071,7 @@ def run(args):
         res["interactions"] = probe_interactions(ds, shapes)
         res["leak"] = probe_leak(ds, shapes, args)
         res["operators"] = probe_operators(ds, stmt, args)
+        res["gluing"] = probe_gluing(ds, shapes, args)
     res["inline"] = probe_inline(ds, shapes, args)
     res["instances"] = probe_instances(ds, fam_ops, stmt)
     res["parallel"], res["duplicates"] = probe_parallel(ds, suffixes, args)
@@ -968,6 +1107,17 @@ def self_test():
     assert roles([("f", "α → β"), ("m", "Measure α")], "Measure β", "αβ") == ["map"]
     assert roles([("f", "α → β"), ("hf", "Measurable f")], "Kernel α β", "αβ") == ["of_function"]
     assert roles([("n", "ℕ"), ("a", "α")], "List α", "α") == []
+    assert roles([("x", "F U"), ("h", "V ≤ U")], "F V") == ["comap"]
+    assert roles([("x", "F U"), ("h", "U ⊆ V")], "F V") == ["map"]
+    assert predicate_domain("(ι → Ω → E) → Prop") == "ι → Ω → E"
+    rec = lambda hyps, c: {"binders": [{"type": h, "role": "variable"} for h in hyps], "conclusion": c}
+    cover = "⨆ i, U i = W"
+    assert gluing_kind(rec([cover, "∀ (i : ι), P (x.restrict ⋯)"], "P x"), "restrict") == "locality"
+    assert gluing_kind(rec([cover, "∀ (i : ι), (x.restrict ⋯) = y.restrict ⋯"], "x = y"), "restrict") == "locality"
+    assert gluing_kind(rec([cover, "∀ (i j : ι), (s i).restrict ⋯ = (s j).restrict ⋯"],
+                           "∃ x, ∀ (i : ι), x.restrict ⋯ = s i"), "restrict") == "gluing"
+    assert gluing_kind(rec(["∀ (i : ι), P (x.restrict ⋯)"], "P x"), "restrict") is None
+    assert predicate_domain("{R S : Type u} → [inst : CommRing R] → (R →+* S) → Prop") == "R →+* S"
     sig = {"text": "TauCeti.Isogeny.comp.{u_1} {F : Type u_1} [Field F] {W₁ W₂ W₃ : WeierstrassCurve.Affine F}\n"
                    "  (ψ : TauCeti.Isogeny W₂ W₃) (φ : TauCeti.Isogeny W₁ W₂) : TauCeti.Isogeny W₁ W₃",
            "refs": [[131, 146, "TauCeti.Isogeny"]]}

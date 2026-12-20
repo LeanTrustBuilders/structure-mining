@@ -105,12 +105,13 @@ published one: Tau Ceti's review site publishes one several times a day, as the 
 | Probe | Data | What it flags |
 | --- | --- | --- |
 | `names` | declaration names | namespaces whose definitions match a name signature (`comp`/`id`, `refl`/`symm`/`trans`, `map`/`comap`, `prodCongr`/`prodComm`/`prodAssoc`, `pure`/`bind`), with the conventional law names absent |
-| `shapes` | statement or signature facet | definitions classified by the shape of their type (comp, id, tensor, swap, associator, unitor, copy, discard, projection, pairing, inverse, for × and ⊕; map, comap; a function as a morphism, `Kernel.deterministic`; a monad's unit, `bind` and `join`, `Measure.dirac`, `Measure.bind`, `Measure.join`), grouped by the head constant of the morphism type, or of the type constructor for a monad |
+| `shapes` | statement or signature facet | definitions classified by the shape of their type (comp, id, tensor, swap, associator, unitor, copy, discard, projection, pairing, inverse, for × and ⊕; map, comap; a function as a morphism, `Kernel.deterministic`; a monad's unit, `bind` and `join`, `Measure.dirac`, `Measure.bind`, `Measure.join`; a restriction along an order, `restrict (x : F U) (h : V ≤ U) : F V`, as a `comap` along `≤`: a presheaf on a poset), grouped by the head constant of the morphism type, or of the type constructor for a monad |
 | `interactions` | statement edges | pairs of operations the structure requires to interact (projection and pairing, swap and tensor, map and the composition of the acting morphisms, …) with no theorem mentioning both |
 | `instances` | statement and term edges | abstract classes already instantiated with a family's operations (`Category`, `Functor`, `GaloisConnection`, `Nucleus`, …) |
 | `leak` | term edges | theorems about a family whose proofs use constants of the operations' definitions that their statements do not mention |
 | `inline` | term and statement edges | proofs that unfold a definition (through `foo_def` or `foo_eq`, or, for a family's operations, definitionally) to use a lemma about what it is built from: the lemmas the definition lacks, by the number of proofs that re-derive them. `--sites foo` lists those proofs: what a refactor that adds the lemmas rewrites |
-| `operators` | statement facet and edges | closure-like endomaps on sets or predicates (`locally`, `localization`, `closure`, …) with no theorem relating them to meets or to the order |
+| `operators` | statement facet and edges | closure-like endomaps on sets or predicates (`locally`, `localization`, `closure`, …), possibly curried (`Locally p 𝓕 X P` is a predicate on `X`), and which laws of a nucleus theorems state: monotone, inflationary, idempotent, preserving meets. A nucleus is a topology on the predicates, whose fixed points are the sheaves |
+| `gluing` | statement or signature facet | for the restrictions along an order: theorems with a hypothesis about the restrictions of an element to every piece of a cover (`∀ i, P (x.restrict ⋯)`, with `⨆ i, U i = U`) and a conclusion about the element itself, `P x` or `x = y` (locality) or `∃ x, …` (gluing). Along an order, statements print proofs as `⋯`, so the functoriality of a restriction is found by lemma names (`restrict_restrict`, `restrict_trans`; `restrict_self`, `restrict_refl`) |
 | `parallel` | declaration names, meaning hashes | namespaces with similar name sets, the names most neighbours have and one lacks; equal statements under different names |
 | `docstrings` | docstring facet | structural keywords by namespace |
 | `ranking` | all | `(2·interaction gaps + 2·[category without instance] + ½·min(5, absent law names) + ½·min(5, parallel gaps)) · log₂(2 + users) · (1 + leak)` |
@@ -162,6 +163,12 @@ Checked against the dataset:
   extensionality lemmas (`StrictDoubleFunctor.hext`) also show up. A lemma that discharges a
   hypothesis of the definition's own API (`Measurable.aemeasurable` next to
   `map_apply_of_aemeasurable`) does not count.
+- Sheaves: none found. 28 definitions restrict along an order, 10 of them with both functoriality
+  lemmas (`ContMDiffAlmostComplexStructure.ofLE_ofLE` and `ofLE_refl`); most `ofLE` restrict the
+  smoothness degree (`m ≤ n` in `ℕ∞`), not an open set. No theorem about them quantifies over the
+  pieces of a cover (244 read). Of the closure-like operators, `closureOnCompacts` states the four
+  nucleus laws, and `LocallyAnalytic` (a predicate, as `ProbabilityTheory.Locally` is) states
+  monotonicity and meets only.
 
 ## Results on Mathlib
 
@@ -179,6 +186,15 @@ what the probes see where the structure is known:
 - Inline uses: 200 definitions, far fewer and smaller than in Tau Ceti; the largest is
   `Module.Basis.span`, unfolded at 30 sites to use `Basis.coe_mk`, `Submodule.map_top` and
   `Submodule.map_span`.
+- Sheaves: `ProbabilityTheory.Locally`, localization by stopping times, is found as an operator on
+  predicates on processes with all four nucleus laws stated (`Locally.mono`, `Locally.of_prop`,
+  `IsStable.locally_locally_iff`, `IsStable.locally_and_iff`): a topology, whose fixed points, the
+  properties that hold locally exactly when they hold, are its sheaves. `RingHom.Locally` states
+  inflation and idempotence, not monotonicity or meets; `sheafify` idempotence. Of 15 restrictions along
+  an order (`Presieve.FamilyOfElements.restrict`, `ModularForm.restrict`, …) only
+  `SimpleGraph.ComponentCompl.hom` states both functoriality lemmas, and none has a locality or gluing
+  theorem of this form: Mathlib states its sheaf conditions through `IsSheafFor` and functors on
+  `Opens`, which `instances` sees.
 - New gaps of the monad roles: `ProbabilityMeasure` (`diracProba` and `map`), `Filter` (`join` with
   `bind` and with `map`), `Multiset` (`bind` and `join`), `Computation` (`join` with `pure`, `bind`
   and `map`). Monads whose lemmas use the class's `pure` and `>>=` (`Trunc`, `PLift`, `Semiquot`) show
@@ -330,5 +346,9 @@ and unitors are fields of an instance, which this detection does not see.
 - An interaction gap can be a lemma stated through a coercion or `ext`, which the edges do not see.
 - The dataset holds only the upstream declarations the project references, so an upstream instance
   can be invisible.
+- The laws of a nucleus and the functoriality of a restriction along an order are found by lemma
+  names (`locally_locally_iff`, `of_prop`, `restrict_restrict`), since statements print proofs as
+  `⋯`: a law under another name counts as absent, and `interior`, which shrinks, passes for
+  inflationary through a lemma name.
 
 The probes read the dataset as the extractor writes it and add no facet to it.
