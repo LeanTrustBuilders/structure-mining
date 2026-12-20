@@ -251,6 +251,26 @@ pulled back along group morphisms), and then no law uses both. The notations tak
 syntactically (`𝟙ₜ X` puts `X` into the identity's application): a function `fun X => Hom.id X`
 would need instances on a bound `X`.
 
+The morphism section also points the notations of `Monoidal` and `CopyDiscard` at the roles tier 0
+gives: `⊗ₘₜ` (`tensor×`), `⊕ₘₜ` (`tensor⊕`), `βₜ` (`swap×`), `αₜ`, `λₜ`, `ρₜ` and their inverses
+(`associator×` and `unitor×`, sorted by their types; an inverse the family lacks is its inverse of
+the map), `Δₜ` (`copy`), `εₜ` (`discard`), with `⊗ₒₜ` the product of types. A type constructor with
+a unit, `bind`, `map` along functions or `join` gets a section with the laws of `Monad`.
+
+With `--patterns REPORT.json` (a tier 0 report), each candidate of tier 0's patterns is tested
+against its template: a graded predicate against `Graded`, a pairing against `Pairing`, a map
+between two families against `Functor`, an action against the action block of `Sheaf`, currying
+against `Closed` (the candidates with a law that no lemma names first, by importance, and a few with
+all their laws named, as controls). A candidate's other arguments become named holes shared by the
+whole statement (`?h_stochasticForm_0` is the form `A` of `stochasticForm A X Y`), so its notations
+are expanded in the statements: the right side of a notation cannot hold such a hole. An action is
+applied up to its acting element, its object and the hypotheses on them (`rescale g f hf hpos`),
+and no further: what follows is the action's value as a function (`Set.indicator s f x`). Variants are
+stated beside the template's form: an additive grading (`K₁ + K₂`, `0`; orders of symbols add),
+homogeneity with `•`, the meet the other way round, and the actions of monoids (`*` or `+`, `1` or
+`0`). `--exclude-plan PLAN.json` leaves out the laws an earlier plan has, to run only new ones, and
+`--families` names the families to test instead of the top of the ranking.
+
 ```
 python3 -I tier2/tier2.py generate --dataset DIR --probes report.json --out WORK --top 40 --kinds axiom
 python3 -I tier2/tier2.py run --project CHECKOUT --work WORK --jobs 1
@@ -265,19 +285,31 @@ python3 -I tier2/tier2.py report --work WORK --probes report.json --md tier2.md
 A law reads `(?h ⊚ ?g) ⊚ ?f = ?h ⊚ ?g ⊚ ?f` under the family's notations. The checker
 (`tier2/Checker.lean`, a `#law` command) elaborates it, closes it over whatever unification leaves
 unknown (variables, objects, the types they live in, instances), so no context has to be written
-by hand, and tries `exact?`, `rfl`, `simp`, `ext <;> simp` and `simp` then `abel` (when the imports
-provide `abel`) under a heartbeat budget. When none
+by hand, and tries `exact?`. Then it applies the lemmas tier 0 found by name for the law
+(`#law … using [stochasticForm_add_left]`), in both orientations: one that closes the goal states
+the law up to unfolding, which `exact?` does not try (`rescale_rescale` multiplies pointwise,
+`fun b ↦ h b * f b`, where the law has `h * f`). Then `rfl`, `simp`, `ext <;> simp` and `simp` then
+`abel` (when the imports provide `abel`), under a heartbeat budget. When none
 proves it, it unfolds the family's own operations, one at a time and then all together, and tries
 `simp`, `exact?` and `ext <;> simp` again: a lemma may exist only for what an operation is defined
-as (`dgCompZero f g := dgComp f g (zero_add 0)` has no unit lemma, `dgComp` has one). One family is
-checked per `lake env lean` process (up to 10 GB with 60 imports).
+as (`dgCompZero f g := dgComp f g (zero_add 0)` has no unit lemma, `dgComp` has one). Last, a named
+lemma that `apply` left hypotheses for gives `conditional`, a law the family states under conditions
+(`stochasticForm A` is additive when `A` is measurable and bounded) that the template does not
+know. Before all this, each instance the closed statement takes is synthesized again from the
+binders before it: an instance postponed while the types were unknown (`•` on `Lp U 2 P`) would
+otherwise be an arbitrary one, and the law false. An error that elaboration logs rather than
+throws (a numeral `0` whose `OfNat` instance fails) makes the law `elab_error`: closing over the
+failed instance would state another law. One family is checked per `lake env lean` process
+(up to 10 GB with 60 imports). A law is stated over the weakest instances its operations need, which
+can be too weak for it to hold: `dotProduct` needs `Mul` and `AddCommMonoid`, and its additivity, over
+those alone, is false (`add_dotProduct` asks for a semiring), so the law stays open.
 
 The report also says what a family may already have, which an agent should use rather than
 rebuild: the families named inside it or around it (`Isogeny.Hom` next to `Isogeny`), and the
 theorems stating its composition or identity together with the morphisms of a Mathlib category
 (`ComoduleCat.ofHom_comp`, `dgClosedHom_comp`).
 
-On Tau Ceti `7a603b6`, the top 40 families gave 197 laws
+On Tau Ceti `7a603b6`, the top 40 families gave 197 laws of the four first templates
 ([`results/tier2-tauceti-7a603b6.md`](results/tier2-tauceti-7a603b6.md)). The laws of the
 preadditive and biproduct blocks are stated only for the 4 families with an additive instance on
 their morphisms; elsewhere a `+` would elaborate with the missing instance closed over.
@@ -310,6 +342,13 @@ needs the degree equations of `dgComp_assoc`, and the extensionality laws of com
 (`hom_ext`, `hom_ext'`) and their biproduct identity, which the pilot proved in a few lines each.
 For the families of the first kind the template to match is `Sameness`, or a bicategory.
 
+With the notations of `Monoidal`, two of the 40 families gain 10 laws, all of which hold.
+`Diffeology.DSmoothEquiv` is a symmetric monoidal category under products: pentagon, hexagon,
+symmetry and the functoriality of `prodCongr` hold, and only the inverse laws of `prodAssoc` are
+stated as lemmas. Tested with these laws, all 92 tier 0 gaps the templates reach are confirmed (19
+are not reached). Running the 197 laws again with the checker's new steps (instances synthesized
+again, `using`) changes none of their outcomes.
+
 ### API entries
 
 The templates' derived theorems whose statements use only the notations (`inv_inv`, `dual_id`,
@@ -332,6 +371,53 @@ entries, all 87 tier 0 gaps that the templates test are confirmed.
 
 Tier 2 ran on the ranking before the monad roles of tier 0, which moved `HolderSpace` (a `const`
 with no lemma relating it to `map`) into the top 40 and `FactorSet` out of it.
+
+### The patterns of tier 0
+
+With `--patterns`, 79 candidates of tier 0's patterns were tested (about 50 minutes): for each
+pattern, up to 20 with a law no lemma names and 3 controls. The core law of the pattern says
+whether a candidate is one:
+
+| Pattern | Candidates | Core law holds | Examples |
+| --- | --- | --- | --- |
+| pairing | 23 | 10 | `stochasticForm` (additive when `A` is measurable and bounded: `conditional`), `l2Pairing`, crossing forms |
+| action | 23 | 9 | `MonoidHom.scalarTwist`, `Representation.charTwist`, `ContMDiffRiemannianMetric.rescale` (monoids), `InternalGrading.shift` (additive), `SimplicialComplex.restrict` (the meet the other way round) |
+| functor | 23 | 3 | `Isogeny.Hom.ofIsogeny`, `PseudoDoubleFunctor.toLax`, `toOplax` |
+| curry | 2 | 2 | `DSmoothMap.curry`, `ZeroAtInftyContinuousMap.curry` |
+| graded | 8 | 1 | `IsPIndependent` (under hypotheses) |
+
+The rest is mostly tier 0's noise (definitions with the shape and not the structure: a functor
+pattern catches many maps between unrelated families, and the pairing hint takes the weights `a b`
+of `WeightedPlane.symplecticForm a b` for its arguments), some laws that need hypotheses tier 0
+found no lemma for, and some that do not elaborate. 12 laws of the candidates are proved and stated
+by no lemma, in 8 candidates: the crossing forms (`ContinuousLinearMap.crossingForm`,
+`Matrix.crossingForm`, `lagrangianCrossingForm`) are additive in their second argument with no
+lemma saying so, and two of them vanish on the diagonal by `ext <;> simp`. `rescale` states its laws
+pointwise (`rescale_rescale` has `fun b ↦ h b * f b`), which only the `apply` step sees.
+
+### Known cases in Mathlib
+
+The same checks on Mathlib `0c200c9`, for the families of the detection benchmark and one known
+case of each pattern ([`results/tier2-mathlib-0c200c9.md`](results/tier2-mathlib-0c200c9.md)),
+find the structures as lemmas:
+
+| Structure | Laws stated as lemmas |
+| --- | --- |
+| Category, symmetric monoidal (kernels) | `comp_assoc`, `swap_parallelComp`, `swap_swap`, `swap_copy` |
+| Symmetric monoidal groupoid (`Equiv`) | `trans_assoc`, `prodCongr_trans_prodCongr`, `prodComm_trans_prodComm`, `sumCongr_trans` |
+| Monad (`PMF`) | `pure_bind`, `bind_pure`, `bind_bind`, `map_comp` |
+| Biproducts (linear maps) | `fst_comp_prod`, `coprod_inl`, `fst_comp_inl`, … |
+| Action | `indicator_indicator`, `stoppedProcess_stoppedProcess`, `mulShift_mulShift`; `restrict_restrict` (`conditional`: `MeasurableSet`) |
+| Functor | `Kernel.deterministic_comp_deterministic` (stated the other way round) |
+| Graded | `LipschitzWith.comp`, `.id`, `.weaken` |
+
+They also find what Mathlib lacks. `MeasurableEquiv` and `Homeomorph` state their inverse laws but
+not `trans_assoc`, `refl_trans`, `trans_refl` or the functoriality of `prodCongr`, which `Equiv` states;
+`ext` proves them. `Kernel.deterministic id` is `Kernel.id` with no lemma; `TensorProduct.curry`
+and `uncurry` are inverse by `TensorProduct.ext` with no lemma either. The rest stays open for
+known reasons: the monad laws of `Measure` need measurability, which the template does not state;
+`tensorHom_comp_tensorHom` for kernels needs s-finiteness; `dotProduct`'s additivity fails over the
+weakest instances (above); and tier 0 gives `Filter.kernMap` the role of `map`.
 
 ### Up to a sameness
 

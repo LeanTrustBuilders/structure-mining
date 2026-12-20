@@ -47,6 +47,10 @@ HYP_NAME = re.compile(r"^h[A-Za-z0-9₀-₉][\w₀-₉']*$")
 ROLE = {"⊚": "comp", "𝟙ₜ": "id", "⁻¹ₜ": "inverse", "dualₜ": "inverse", "mapₜ": "map", "comapₜ": "comap",
         "fstₜ": "projection", "sndₜ": "projection", "liftₜ": "pairing", "inlₜ": "injection×",
         "inrₜ": "injection×", "descₜ": "copairing×", "≈ₜ": "same", "≋ₜ": "fsame"}
+ROLE.update({"⊗ₘₜ": "tensor×", "⊕ₘₜ": "tensor⊕", "βₜ": "swap×", "αₜ": "associator×", "α⁻¹ₜ": "associator×",
+             "λₜ": "unitor×", "λ⁻¹ₜ": "unitor×", "ρₜ": "unitor×", "ρ⁻¹ₜ": "unitor×", "Δₜ": "copy", "εₜ": "discard",
+             "Gradedₜ": "graded", "⟪": "pairing", "Fₜ": "functor", "stopₜ": "action", "curryₜ": "curry",
+             "uncurryₜ": "uncurry"})
 
 
 def uses(text, token):
@@ -178,6 +182,25 @@ class Op:
         parts += [f"({n} := {v})" for n, v in (named or {}).items()]
         return "(" + " ".join([self.name] + parts) + ")"
 
+    def shared_app(self, by_name, upto=None):
+        """The operation with the binders named in `by_name` (name -> text) filled, by position if
+        explicit and by name otherwise; each other explicit binder a named hole shared across the
+        statement (`?h_pairing_0`, a parameter such as the form of `stochasticForm A X Y`), or `_`
+        when its type depends on a binder filled here."""
+        filled = set(by_name)
+        tag = re.sub(r"\W", "", self.name.rsplit(".", 1)[-1]) or "op"
+        parts = []
+        for k, b in enumerate(self.explicit[:upto]):
+            if b["name"] in by_name:
+                parts.append(by_name[b["name"]])
+            elif any(re.search(r"(?<![\w'])" + re.escape(n) + r"(?![\w'])", b["type"]) for n in filled):
+                parts.append("_")
+            else:
+                parts.append(f"?h_{tag}_{k}")
+        explicit = {b["name"] for b in self.explicit}
+        parts += [f"({n} := {v})" for n, v in by_name.items() if n not in explicit]
+        return "(" + " ".join([self.name] + parts) + ")"
+
     def homs(self):
         """Indices of the explicit binders typed by the same head as the conclusion."""
         h = sp.head_args(self.concl)[0]
@@ -297,6 +320,227 @@ def morphism_notations(ops):
             except (IndexError, TypeError):
                 pass
     return {t: n for t, n in out.items() if n}
+
+
+UNIT_TYPE = re.compile(r"^P?Unit(\.\{.*\})?$")
+
+
+def obj_app(op, objects, variables):
+    """`op` applied to the notation's `variables` at the binders named by `objects` (the objects in
+    its type), `_` elsewhere; None when an object is not a binder's name."""
+    pos, named = {}, {}
+    for o, v in zip(objects, variables):
+        k = next((k for k, b in enumerate(op.explicit) if b["name"] == o), None)
+        if k is not None:
+            pos[k] = v
+        elif any(b["name"] == o for b in op.binders):
+            named[o] = v
+        else:
+            return None
+    return op.app(pos, named)
+
+
+def structural_kind(op, role):
+    """Which structural map an associator or unitor is, by its type: `α` (`(A × B) × C → A × (B × C)`),
+    `α⁻¹`, `λ` (`Unit × X → X`), `λ⁻¹`, `ρ` (`X × Unit → X`), `ρ⁻¹`; with the objects it names."""
+    e = sp.endpoints(op.concl)
+    if not e:
+        return None, None
+    src, tgt = e[1], e[2]
+    if role == "associator×":
+        for kind, a, b in (("α", src, tgt), ("α⁻¹", tgt, src)):
+            l, r = sp.split_conn(a, "×") or (None, None)
+            if l and (ll := sp.split_conn(l, "×")) and (rr := sp.split_conn(b, "×")) and sp.split_conn(rr[1], "×"):
+                return kind, [ll[0], ll[1], r]
+        return None, None
+    for kind, a, b in (("", src, tgt), ("⁻¹", tgt, src)):
+        f = sp.split_conn(a, "×")
+        if f and UNIT_TYPE.match(f[0]) and f[1] == b:
+            return "λ" + kind, [b, f[0]]
+        if f and UNIT_TYPE.match(f[1]) and f[0] == b:
+            return "ρ" + kind, [b, f[1]]
+    return None, None
+
+
+def monoidal_notations(ops):
+    """The notations of the templates `Monoidal` and `CopyDiscard` for the structural operations the
+    family has: `⊗ₘₜ`, `⊗ₒₜ` (the product of types), `βₜ`, `αₜ`, `λₜ`, `ρₜ` and their inverses (the
+    other direction, or the family's inverse of them), `𝟙_ₜ`, `Δₜ`, `εₜ`, `⊕ₘₜ`, `⊕ₒₜ`."""
+    out = {}
+    for role, token, prec, obj in (("tensor×", "⊗ₘₜ", 70, "_root_.Prod"), ("tensor⊕", "⊕ₘₜ", 65, "_root_.Sum")):
+        if role in ops and len(hs := ops[role].homs()) >= 2:
+            out[token] = f'local notation:{prec} f:{prec + 1} " {token} " g:{prec} => {ops[role].app({hs[0]: "f", hs[1]: "g"})}'
+            out[token.replace("ₘ", "ₒ")] = f'local infixr:{prec} " {token.replace("ₘ", "ₒ")} " => {obj}'
+    if "swap×" in ops and (e := sp.endpoints(ops["swap×"].concl)) and (ab := sp.split_conn(e[1], "×")):
+        if (t := obj_app(ops["swap×"], list(ab), ["Xₙ", "Yₙ"])):
+            out["βₜ"] = f'local notation:max "βₜ " Xₙ:max Yₙ:max => {t}'
+    inv = ops.get("inverse")
+    unit = None
+    for kind, (token, args) in {"α": ("αₜ", 3), "λ": ("λₜ", 1), "ρ": ("ρₜ", 1)}.items():
+        variables = ["Xₙ", "Yₙ", "Zₙ"][:args]
+        head = f'local notation:max "{token} " ' + " ".join(f"{v}:max" for v in variables) + " => "
+        for k, tok in ((kind, token), (kind + "⁻¹", token[:-1] + "⁻¹ₜ")):
+            if k in ops:
+                objs = ops[k + "@objects"]
+                if (t := obj_app(ops[k], objs[:args], variables)):
+                    out[tok] = head.replace(f'"{token} "', f'"{tok} "') + t
+                    if args == 1:
+                        unit = unit or objs[1]
+        # the inverse of a structural map that has no other direction: the family's inverse
+        inv_tok = token[:-1] + "⁻¹ₜ"
+        if token in out and inv_tok not in out and inv and inv.homs():
+            body = out[token].split(" => ", 1)[1]
+            out[inv_tok] = head.replace(f'"{token} "', f'"{inv_tok} "') + inv.app({inv.homs()[0]: body})
+    if unit:
+        out["𝟙_ₜ"] = 'local notation "𝟙_ₜ" => ' + ("PUnit" if unit.startswith("PUnit") else unit)
+    for role, token in (("copy", "Δₜ"), ("discard", "εₜ")):
+        if role in ops and (e := sp.endpoints(ops[role].concl)) and (t := obj_app(ops[role], [e[1]], ["Xₙ"])):
+            out[token] = f'local notation:max "{token} " Xₙ:max => {t}'
+    if out and "⊗ₒₜ" not in out and any(k in out for k in ("αₜ", "λₜ", "ρₜ", "βₜ", "Δₜ", "εₜ")):
+        out["⊗ₒₜ"] = 'local infixr:70 " ⊗ₒₜ " => _root_.Prod'
+    return out
+
+
+def monad_notations(ops):
+    """The notations of the template `Monad` for a type constructor with a unit, `bind`, `map` (along
+    functions) or `join`: `pureₜ` (the bare unit, applied or not), `bindₜ m f`, `mapₜ f m`, `joinₜ mm`."""
+    out = {}
+    unit, bind, join = ops.get("unit"), ops.get("bind"), ops.get("join")
+    if unit and len(unit.explicit) == 1:
+        out["pureₜ"] = f'local notation "pureₜ" => {unit.name}'
+    if bind and len(bind.explicit) == 2:
+        hm = sp.head_args(bind.concl)[0]
+        m = next((b["name"] for b in bind.explicit if sp.head_args(b["type"])[0] == hm), None)
+        f = next((b["name"] for b in bind.explicit if "→" in sp.tokens(b["type"])), None)
+        if m and f:
+            out["bindₜ"] = f'local notation:max "bindₜ " mₙ:max fₙ:max => ({bind.name} ({m} := mₙ) ({f} := fₙ))'
+    if "map" in ops and (mb := map_binders(ops["map"])) and None not in mb \
+            and sp.head_args(ops["map"].explicit[mb[1]]["type"])[0] == "→":
+        a, fi = ops["map"].explicit[mb[0]]["name"], ops["map"].explicit[mb[1]]["name"]
+        out["mapₜ"] = f'local notation:max "mapₜ " fₙ:max mₙ:max => ({ops["map"].name} ({fi} := fₙ) ({a} := mₙ))'
+    if join and len(join.explicit) == 1 and join.explicit[0]["name"]:
+        out["joinₜ"] = f'local notation:max "joinₜ " mmₙ:max => ({join.name} ({join.explicit[0]["name"]} := mmₙ))'
+    return out if ("pureₜ" in out or "bindₜ" in out) else {}
+
+
+# --- the patterns of tier 0: one section per candidate ----------------------------------------------
+
+OPEN_B, CLOSE_B = "([{⟨", ")]}⟩"
+
+
+def read_arg(t, i):
+    """The argument of a prefix notation starting at `t[i]` (spaces skipped): a bracketed group, or
+    an atom up to a space or an unmatched closing bracket; with the index after it."""
+    while i < len(t) and t[i] == " ":
+        i += 1
+    j, depth = i, 0
+    if j < len(t) and t[j] in OPEN_B:
+        while j < len(t):
+            depth += (t[j] in OPEN_B) - (t[j] in CLOSE_B)
+            j += 1
+            if depth == 0:
+                break
+        return t[i:j], j
+    while j < len(t) and t[j] != " " and t[j] not in CLOSE_B and t[j] != ",":
+        j += 1
+    return t[i:j], j
+
+
+def expand(stmt, token, body, nargs):
+    """`stmt` with each `token a₁ … aₙ` replaced by `body` (`{0}`, … the arguments, expanded too),
+    or, for `nargs == "pair"`, each `⟪a, b⟫ₜ`. The notations of a pattern are expanded here, not
+    declared, so that the named holes of its parameters (`?h_stochasticForm_0`) are one
+    metavariable across the statement: a notation's right side cannot hold a synthetic hole."""
+    out, i = "", 0
+    while i < len(stmt):
+        if nargs == "pair" and stmt.startswith("⟪", i):
+            j, depth, comma = i + 1, 0, None
+            while j < len(stmt) and not (depth == 0 and stmt.startswith("⟫ₜ", j)):
+                depth += (stmt[j] in OPEN_B + "⟪") - (stmt[j] in CLOSE_B + "⟫")
+                if depth == 0 and stmt[j] == "," and comma is None:
+                    comma = j
+                j += 1
+            if comma is None or j >= len(stmt):
+                return None
+            a, b = stmt[i + 1:comma].strip(), stmt[comma + 1:j].strip()
+            out += body.format(f"({expand(a, token, body, nargs)})", f"({expand(b, token, body, nargs)})")
+            i = j + 2
+            continue
+        if nargs != "pair" and stmt.startswith(token, i) and (i == 0 or stmt[i - 1] in " (") \
+                and stmt[i + len(token):i + len(token) + 1] == " ":
+            j, args = i + len(token), []
+            for _ in range(nargs):
+                a, j = read_arg(stmt, j)
+                if not a:
+                    return None
+                args.append(f"({expand(a, token, body, nargs)})")
+            out += body.format(*args)
+            i = j
+            continue
+        out += stmt[i]
+        i += 1
+    return out
+
+
+def pattern_section(kind, row, recs, fam_shapes):
+    """The notations of a tier 0 pattern candidate, and the template whose laws it states (with the
+    blocks to skip): a graded predicate (`Gradedₜ`, over functions), a pairing (`⟪x, y⟫ₜ`), a functor
+    (`Fₜ`, the source's `⊚`, `𝟙ₜ`, the target's `⊙`, `𝟙'ₜ`), an action (`stopₜ`), currying."""
+    d = row["decl"]
+    b = row.get("binders", {})
+    if d not in recs:
+        return None
+    op = Op(d, recs[d])
+    fn_comp, fn_id = comp_notation("function"), id_notation("function")
+    # an expansion: (body with {0}, … for the arguments, their number or "pair")
+    X = lambda body, n: ("EXPAND", body, n)
+    if kind == "graded" and b.get("grade") and b.get("map"):
+        return {"Gradedₜ": X(op.shared_app({b["grade"]: "{0}", b["map"]: "{1}"}), 2),
+                "⊚": fn_comp, "𝟙ₜ": fn_id}, {"Graded"}, {"category"}, [d]
+    if kind == "pairing" and b.get("left") and b.get("right"):
+        return {"⟪": X(op.shared_app({b["left"]: "{0}", b["right"]: "{1}"}), "pair")}, {"Pairing"}, set(), [d]
+    if kind == "action" and b.get("acting") and b.get("object"):
+        # up to the acting element and the object, and the hypotheses on them that follow
+        # (`rescale g f hf hpos`): what comes after is the action's value as a function
+        # (`Set.indicator s f x`, `stoppedProcess u τ i ω`)
+        names = [x["name"] for x in op.explicit]
+        upto = max(names.index(b["acting"]), names.index(b["object"])) + 1 \
+            if b["acting"] in names and b["object"] in names else None
+        mentions = lambda t: any(re.search(r"(?<![\w'])" + re.escape(n) + r"(?![\w'])", t)
+                                 for n in (b["acting"], b["object"]))
+        while upto is not None and upto < len(op.explicit) and mentions(op.explicit[upto]["type"]):
+            upto += 1
+        return {"stopₜ": X(op.shared_app({b["acting"]: "{0}", b["object"]: "{1}"}, upto), 2)}, {"Sheaf"}, set(), [d]
+    if kind == "curry" and row.get("uncurry") and row.get("binder") and row["uncurry"] in recs:
+        un = Op(row["uncurry"], recs[row["uncurry"]])
+        last = un.explicit[-1] if un.explicit else None
+        # a bundled `uncurry` (`TensorProduct.uncurry σ M N P : (M → N → P) →ₗ (M ⊗ N → P)`) is applied
+        # to its argument after its own parameters
+        bundled = not last or last.get("role") == "type" or last["type"].startswith(("Type", "Sort"))
+        un_body = f"({un.shared_app({})} {{0}})" if bundled else un.shared_app({last["name"]: "{0}"})
+        if bundled or last["name"]:
+            return {"curryₜ": X(op.shared_app({row["binder"]: "{0}"}), 1), "uncurryₜ": X(un_body, 1)}, \
+                {"Closed"}, set(), [d, row["uncurry"]]
+    if kind == "functor" and row.get("binder"):
+        def cat(fam, comp_tok, id_tok):
+            if fam == "→":
+                return {comp_tok: fn_comp.replace('" ⊚ "', f'" {comp_tok} "'), id_tok: fn_id.replace('"𝟙ₜ "', f'"{id_tok} "')}, []
+            roles = fam_shapes.get(fam, {}).get("roles", {})
+            c = next((x for x in roles.get("comp", []) if x in recs), None)
+            i = next((x for x in roles.get("id", []) if x in recs), None)
+            out = {}
+            if c and (n := comp_notation(Op(c, recs[c]))):
+                out[comp_tok] = n.replace('" ⊚ "', f'" {comp_tok} "')
+            if i:
+                out[id_tok] = id_notation(Op(i, recs[i])).replace('"𝟙ₜ "', f'"{id_tok} "')
+            return out, [x for x in (c, i) if x]
+        src, us = cat(row["source"], "⊚", "𝟙ₜ")
+        tgt, ut = cat(row["target"], "⊙", "𝟙'ₜ")
+        ns = dict(src, **tgt, **{"Fₜ": X(op.shared_app({row["binder"]: "{0}"}), 1)})
+        if row.get("same_objects"):
+            ns["Fobjₜ"] = 'local notation:max "Fobjₜ " X:max => X'
+        return ns, {"Functor"}, {"category", "target category"}, [d] + us + ut
+    return None
 
 
 def action_notations(ops, roles, act):
@@ -446,7 +690,8 @@ def same_block(entry_block, axiom_block):
     return axiom_block.startswith(entry_block) or entry_block.startswith(axiom_block)
 
 
-def laws_in(section, notations, laws, tokens, upto, skip=(), kinds=("axiom", "entry"), applies=None):
+def laws_in(section, notations, laws, tokens, upto, skip=(), kinds=("axiom", "entry"), applies=None,
+            templates=None):
     """The laws of the kinds `kinds` every notation of which `notations` defines, outside the blocks
     `skip`: (template, name, statement, roles, kind). An API entry is stated only where the axioms of
     its block are (and, given `applies`, the names of the axioms that hold, settled in an earlier
@@ -462,8 +707,8 @@ def laws_in(section, notations, laws, tokens, upto, skip=(), kinds=("axiom", "en
             blocks[template, block].add(name)
     stated = {tb for tb, names in blocks.items() if applies is None or names <= applies}
     for template, block, name, stmt, kind in laws:
-        if (name, stmt) in seen or block in skip or kind not in kinds:  # the category laws appear twice
-            continue
+        if (name, stmt) in seen or block in skip or kind not in kinds or (templates and template not in templates):
+            continue  # (the category laws appear in several templates)
         if kind == "entry" and not any(t == template and same_block(block, b) for t, b in stated):
             continue
         seen.add((name, stmt))
@@ -486,6 +731,8 @@ def generate(args):
     chosen = [r["family"] for r in probes["ranking"]
               if r["kind"] == "shape" and r["family"] in ds.id and ds.scope[ds.id[r["family"]]] == "project"]
     chosen = chosen[:args.top]
+    if args.families:
+        chosen = [k for k in args.families.split(",") if k in shapes]
     if args.only:
         prev = json.loads(Path(args.only).read_text())
         keep_fams = {l["family"] for r in prev for l in r["laws"] if l.get("status") in args.status.split(",")}
@@ -509,6 +756,30 @@ def generate(args):
             about |= {int(j) for o in d if o in ds.id for j in ds.into("statement", ds.id[o])}
         candidates[k] = {ds.name[j] for j in about if ds.kind[j] in ("definition", "structure", "inductive", "instance")}
         names |= candidates[k]
+    # the candidates of tier 0's patterns (`--patterns`), those with an absent law first by importance
+    pattern_rows, fam_shapes = [], {}
+    if args.patterns:
+        pj = json.loads(Path(args.patterns).read_text())
+        fam_shapes = {f["family"]: f for f in pj.get("shapes", [])}
+        importance = lambda r: -len(ds.into("statement", ds.id[r["decl"]]))
+        for kind, rows_ in sorted(pj.get("patterns", {}).items()):
+            if kind not in ("graded", "pairing", "functor", "action", "curry"):
+                continue
+            rows_ = [r for r in rows_ if r["decl"] in ds.id and ds.scope[ds.id[r["decl"]]] == "project"]
+            if args.pattern_decls:
+                pattern_rows += [(kind, r) for r in rows_ if r["decl"] in args.pattern_decls.split(",")]
+                continue
+            pattern_rows += [(kind, r) for r in sorted((r for r in rows_ if r["gaps"]), key=importance)[:args.pattern_top]]
+            pattern_rows += [(kind, r) for r in sorted((r for r in rows_ if not r["gaps"]), key=importance)
+                             [:args.pattern_controls]]
+        for kind, r in pattern_rows:
+            names |= {r["decl"]} | ({r["uncurry"]} if r.get("uncurry") else set())
+            for fam in (r.get("source"), r.get("target")):
+                for role in ("comp", "id"):
+                    names |= set(fam_shapes.get(fam, {}).get("roles", {}).get(role, []))
+    excluded = set()
+    if args.exclude_plan:
+        excluded = {(p["family"], l["law"]) for p in json.loads(Path(args.exclude_plan).read_text()) for l in p["laws"]}
     keep = lambda n: n in names
     recs = ds.facet("statement", keep=keep)
     if recs is None:
@@ -518,6 +789,21 @@ def generate(args):
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     plan = []
+
+    def write(slug, body, used):
+        """The file of a family or candidate, in two variants: the 60 modules most relevant to the
+        declarations `used` (theirs, and those of the theorems about them), and theirs only."""
+        mods = collections.Counter()
+        for o in used:
+            mods[ds.module[o]] += 1000
+            for t in ds.into("statement", o):
+                if ds.kind[int(t)] == "theorem":
+                    mods[ds.module[int(t)]] += 1
+        own = [m for m in dict.fromkeys(ds.module[o] for o in used) if m]
+        for variant, imports in (("full", [m for m, _ in mods.most_common(args.max_imports) if m]), ("min", own)):
+            text = "".join(f"import {m}\n" for m in imports) + "\n" + checker + "\n" + body
+            (out / f"{slug}.{variant}.lean").write_text(text)
+
     for key in chosen:
         ops, acting = {}, {}
         for role, decls in shapes[key]["roles"].items():
@@ -525,6 +811,11 @@ def generate(args):
                 if d not in recs:
                     continue
                 op = Op(d, recs[d])
+                if role in ("associator×", "unitor×"):
+                    k, objs = structural_kind(op, role)
+                    if k and k not in ops:
+                        ops[k], ops[k + "@objects"] = op, objs
+                    continue
                 ops.setdefault(side(op, role) if role in ("projection", "injection×") else role, op)
                 if role in ("map", "comap") and role not in acting:
                     act = acting_ops(ds, recs, op)
@@ -532,14 +823,17 @@ def generate(args):
                         acting[role] = act
         same, coherence = sameness_of(ds, recs, key, candidates[key])
         # one section per context, its notations, and the laws it can state
-        contexts = [("morphisms", morphism_notations(ops))] + action_contexts(ops, acting)
+        contexts = [("morphisms", dict(morphism_notations(ops), **monoidal_notations(ops)))] \
+            + action_contexts(ops, acting)
+        if (mon := monad_notations(ops)):
+            contexts.append(("monad", mon))
         skip = () if key in ds.id and additive(ds, key) else ADDITIVE_BLOCKS
         applies = holds.get(re.sub(r"[^\w]", "_", key), set()) if args.after else None
         sections = []
         for section, notations in contexts:
             if not args.upto:
-                sections.append((section, notations,
-                                 laws_in(section, notations, laws, tokens, False, skip, kinds, applies)))
+                sections.append((section, notations, laws_in(section, notations, laws, tokens, False, skip, kinds,
+                                                             applies, {"Monad"} if section == "monad" else None)))
                 continue
             token = "≈ₜ" if section == "morphisms" else "≋ₜ"
             for S in same + [Sameness("iso")]:
@@ -547,6 +841,7 @@ def generate(args):
                 found = [(t, f"{n}~{S.label}", s, r, k)
                          for t, n, s, r, k in laws_in(section, ns, laws, tokens, True, (), kinds)]
                 sections.append((f"{section}_{S.label}", ns, found))
+        sections = [(a, b, [x for x in c if (key, x[1]) not in excluded]) for a, b, c in sections]
         sections = [s for s in sections if s[2]]
         # what the family may already have: families named inside it or around it, and theorems
         # putting it in a Mathlib category
@@ -557,6 +852,7 @@ def generate(args):
         if not sections:
             plan.append(dict(entry, slug=None, laws=[]))
             continue
+        ops = {k: v for k, v in ops.items() if not k.endswith("@objects")}
         own_ops = sorted({op.name for op in ops.values() if op.name in ds.id and ds.scope[ds.id[op.name]] == "project"})
         # no unfolding up to a sameness, to stay cheap, nor for an API entry: the question there is
         # whether a lemma states it
@@ -571,22 +867,61 @@ def generate(args):
         used += [ds.id[a[k].name] for a in acting.values() if a["kind"] == "hom" for k in ("comp", "id")
                  if a[k].name in ds.id]
         used += [ds.id[S.op.name] for S in same if S.op.name in ds.id]
-        mods = collections.Counter()
-        for o in used:
-            mods[ds.module[o]] += 1000
-            for t in ds.into("statement", o):
-                if ds.kind[int(t)] == "theorem":
-                    mods[ds.module[int(t)]] += 1
-        own = [m for m in dict.fromkeys(ds.module[o] for o in used) if m]
         slug = re.sub(r"[^\w]", "_", key)
-        for variant, imports in (("full", [m for m, _ in mods.most_common(args.max_imports) if m]), ("min", own)):
-            text = "".join(f"import {m}\n" for m in imports) + "\n" + checker + "\n" + body
-            (out / f"{slug}.{variant}.lean").write_text(text)
+        write(slug, body, used)
         plan.append(dict(entry, slug=slug, roles=sorted(ops), acting=sorted(acting),
                          laws=[{"template": t, "law": n, "roles": r, "stmt": s, "kind": k}
                                for _, _, found in sections for t, n, s, r, k in found]))
+    # one entry per pattern candidate: its template's laws, under its notations
+    for kind, r in pattern_rows:
+        sec = pattern_section(kind, r, recs, fam_shapes)
+        if not sec:
+            continue
+        notations, templates, skipb, used_names = sec
+        key = r["decl"]
+        found = laws_in("pattern", notations, laws, tokens, False, skipb, ("axiom",), None, templates)
+        if kind == "action":  # the meet the other way round, and the actions of monoids (`*`, `+`)
+            found += [(t, n + v, s_.replace(a, b_), rl, k) for t, n, s_, rl, k in found for n0, v, a, b_ in (
+                ("stop_stop", "_comm", "(?σ ⊓ ?τ)", "(?τ ⊓ ?σ)"), ("stop_stop", "_mul", "(?σ ⊓ ?τ)", "(?σ * ?τ)"),
+                ("stop_stop", "_add", "(?σ ⊓ ?τ)", "(?σ + ?τ)"), ("stop_stop", "_mul_comm", "(?σ ⊓ ?τ)", "(?τ * ?σ)"),
+                ("stop_stop", "_add_comm", "(?σ ⊓ ?τ)", "(?τ + ?σ)"), ("stop_top", "_one", "stopₜ ⊤", "stopₜ 1"),
+                ("stop_top", "_zero", "stopₜ ⊤", "stopₜ 0")) if n == n0]
+        if kind == "pairing":  # homogeneity stated with `•` on the scalars (`c • B x y`)
+            found += [(t, n + "_smul", s_.replace("= ?c * ⟪", "= ?c • ⟪"), rl, k) for t, n, s_, rl, k in found
+                      if n in ("pair_smul_left", "pair_smul_right")]
+            # the scalars are the pairing's values, when that type names none of its binders (`ℝ`):
+            # else `?c` would range over any type with any `•`
+            concl = sp.strip(recs[key].get("conclusion", ""))
+            binder_names = {b["name"] for b in recs[key].get("binders", []) if b["name"]}
+            if concl and not (set(re.findall(r"[\w'₀-₉]+", concl)) & binder_names):
+                found = [(t, n, s_.replace("?c •", f"(?c : {concl}) •"), rl, k) for t, n, s_, rl, k in found]
+        if kind == "graded":  # an additive grading too (orders of symbols add under composition)
+            found += [(t, n + "_add", s_.replace("(?K₁ * ?K₂)", "(?K₁ + ?K₂)").replace("Gradedₜ 1 ", "Gradedₜ 0 "), rl, k)
+                      for t, n, s_, rl, k in found if n in ("graded_comp", "graded_id")]
+        found = [x for x in found if (key, x[1]) not in excluded]
+        # the tokens with parameters are expanded in the statements
+        for tok, n in notations.items():
+            if isinstance(n, tuple):
+                found = [(t, nm, e, rl, k) for t, nm, s_, rl, k in found
+                         if (e := expand(s_, tok, n[1].replace("{", "{{").replace("}", "}}")
+                                         .replace("{{0}}", "{0}").replace("{{1}}", "{1}"), n[2])) is not None]
+        if not found:
+            continue
+        unfold = key if ds.scope[ds.id[key]] == "project" else ""
+        body = "section pattern\n\n" + "\n".join(n for n in notations.values() if isinstance(n, str)) + "\n\n"
+        # the lemmas tier 0 found by name for each law, tried by `apply` (they may need hypotheses)
+        named = {law: [x for kk in PATTERN_LAWS[kind] if law in PATTERN_LAWS[kind][kk] for x in r["laws"].get(kk, [])]
+                 for law in {n for _, n, _, _, _ in found}}
+        using = lambda n: f" using [{', '.join(named[n])}]" if named.get(n) else ""
+        body += "".join(f'#law "{key}" "{n}" [{unfold}]{using(n)} : {s_}\n' for _, n, s_, _, _ in found)
+        body += "\nend pattern\n"
+        slug = f"P_{kind}_" + re.sub(r"[^\w]", "_", key)
+        lemmas = {x for v in named.values() for x in v}
+        write(slug, body, [ds.id[n] for n in list(used_names) + sorted(lemmas) if n in ds.id])
+        plan.append({"family": key, "pattern": kind, "slug": slug, "roles": [kind], "tier0_gaps": r["gaps"],
+                     "laws": [{"template": t, "law": n, "roles": rl, "stmt": s_, "kind": k} for t, n, s_, rl, k in found]})
     (out / "plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1))
-    print(f"{len(plan)} families, {sum(len(p['laws']) for p in plan)} laws, in {out}")
+    print(f"{len(plan)} families and candidates, {sum(len(p['laws']) for p in plan)} laws, in {out}")
 
 
 # --- run -------------------------------------------------------------------------------------------
@@ -680,6 +1015,8 @@ def report(args):
     unstated = collections.Counter()  # kind -> families with a law proved but stated by no lemma
     verdicts = collections.Counter()
     rows, gap_rows = [], []
+    by_family = {p["family"]: p for p in plan.values()}
+    plan_of = lambda fam: by_family.get(fam, {})
     for r in sorted(results, key=lambda r: plan[r["slug"]]["family"]):
         fam = plan[r["slug"]]["family"]
         got = {l["law"]: l for l in r["laws"]}
@@ -687,7 +1024,7 @@ def report(args):
         kinds_unstated = set()
         for l in laws:
             st = outcome(got.get(l["law"], {}))
-            kind = l.get("kind", "axiom")
+            kind = "pattern" if plan[r["slug"]].get("pattern") else l.get("kind", "axiom")
             status[kind, st] += 1
             if st in MISSING and st != "open":
                 kinds_unstated.add(kind)
@@ -706,7 +1043,7 @@ def report(args):
             verdicts[v] += 1
             gap_rows.append([fam, "–".join(pair), v, ", ".join(tested)])
     decided = verdicts["confirmed"] + verdicts["refuted"]
-    meaning = {"present": "a lemma states it (`exact?` finds it)",
+    meaning = {"present": "a lemma states it (`exact?` finds it, or `apply` of a lemma tier 0 named closes it)",
                "derived": "no lemma states it; `exact?` proves it from an extensionality lemma or by unfolding",
                "rfl": "no lemma states it; `rfl` proves it", "simp": "no lemma states it; `simp` proves it",
                "ext_simp": "no lemma states it; `ext <;> simp` proves it",
@@ -714,15 +1051,18 @@ def report(args):
                "unfold_simp": "no lemma states it; `simp` proves it once the family's operations are unfolded",
                "unfold_exact": "no lemma states it; `exact?` proves it once the family's operations are unfolded",
                "unfold_ext_simp": "no lemma states it; `ext <;> simp` proves it once the operations are unfolded",
+               "conditional": "a lemma tier 0 named states it under hypotheses, which `apply` leaves as goals",
                "open": "none of the tactics proves it: harder, or false (laws up to isomorphism)",
                "elab_error": "the statement does not elaborate: the law does not apply (no order, wrong binder)"}
-    kinds = [k for k in ("axiom", "entry") if any(kk == k for kk, _ in status)]
+    kinds = [k for k in ("axiom", "entry", "pattern") if any(kk == k for kk, _ in status)]
     total = {k: sum(v for (kk, _), v in status.items() if kk == k) for k in kinds}
     proved = {k: sum(v for (kk, st), v in status.items() if kk == k and st in MISSING and st != "open")
               for k in kinds}
-    head = {"axiom": "Axioms", "entry": "API entries"}
+    head = {"axiom": "Axioms", "entry": "API entries", "pattern": "Pattern laws"}
     L = ["# Tier 2 on the top families", "",
-         f"{len(results)} families. The laws are the axioms of the API templates; the API entries are the",
+         f"{sum(1 for r in results if not plan[r['slug']].get('pattern'))} families and "
+         f"{sum(1 for r in results if plan[r['slug']].get('pattern'))} pattern candidates. "
+         "The laws are the axioms of the API templates; the API entries are the",
          "theorems of their derived blocks that use only the notations (what an instance gets for free):",
          "for those, the question is whether the family's library already states them.", "",
          "| Outcome | " + " | ".join(head[k] for k in kinds) + " | Meaning |",
@@ -731,7 +1071,8 @@ def report(args):
     L += [f"| {st} | " + " | ".join(str(status[k, st]) for k in kinds) + f" | {meaning.get(st, '')} |"
           for st in outcomes]
     L += [f"| total | " + " | ".join(str(total[k]) for k in kinds) + " | |", ""]
-    L += [f"{head[k]}: {proved[k]} proved but stated by no lemma, in {unstated[k]} families." for k in kinds]
+    L += [f"{head[k]}: {proved[k]} proved but stated by no lemma, in {unstated[k]} "
+          f"{'candidates' if k == 'pattern' else 'families'}." for k in kinds]
     if "entry" in kinds:
         L += ["", "An API entry is stated only where the axioms of its block hold, so for an entry every outcome but",
               "`present` means the library lacks it: `open` ones need the template's proof from the axioms."]
@@ -752,10 +1093,64 @@ def report(args):
             br = p.get("bridges", [])
             brs = ", ".join(f"`{b}`" for b in br[:3]) + (f" and {len(br) - 3} more" if len(br) > 3 else "")
             L.append(f"| {p['family']} | {sib} | {brs} |")
+    if any(p.get("pattern") for p in plan.values()):
+        L += pattern_report(plan, results)
     L += ["", "| Family | Law | Kind | Outcome | Existing lemma |", "| --- | --- | --- | --- | --- |"]
-    L += ["| " + " | ".join(r) + " |" for r in rows]
+    L += ["| " + " | ".join(r) + " |" for r in rows if not plan_of(r[0]).get("pattern")]
     Path(args.md).write_text("\n".join(L) + "\n")
     print("\n".join(L[:20]))
+
+
+# the laws of the templates that test each law tier 0 names for a pattern, and its core law
+PATTERN_LAWS = {
+    "graded": {"composition": ["graded_comp", "graded_comp_add"], "identity": ["graded_id", "graded_id_add"],
+               "monotone": ["graded_mono"]},
+    "pairing": {"additive": ["pair_add_left", "pair_add_right"],
+                "homogeneous": ["pair_smul_left", "pair_smul_right", "pair_smul_left_smul", "pair_smul_right_smul"],
+                "symmetric": ["pair_comm"]},
+    "functor": {"composition": ["map_comp"], "identity": ["map_id"]},
+    "action": {"composition": ["stop_stop", "stop_stop_comm", "stop_stop_mul", "stop_stop_add", "stop_stop_mul_comm",
+                               "stop_stop_add_comm"],
+               "identity": ["stop_top", "stop_top_one", "stop_top_zero"]},
+    "curry": {"uncurry": ["uncurry_curry", "curry_uncurry"]},
+}
+PATTERN_CORE = {"graded": "composition", "pairing": "additive", "functor": "composition", "action": "composition",
+                "curry": "uncurry"}
+
+
+def pattern_report(plan, results):
+    """For tier 0's pattern candidates: whether the core law of the pattern holds (the candidate is
+    one), and whether the laws tier 0 found no lemma for are confirmed (proved, stated by none),
+    refuted (a lemma states them, under a name tier 0 did not look for) or untested."""
+    got = {r["slug"]: {l["law"]: outcome(l) for l in r["laws"]} for r in results}
+    held = lambda st: st in ("present", "conditional") or (st in MISSING and st != "open")
+    rows, summary = [], collections.defaultdict(collections.Counter)
+    for p in sorted((p for p in plan.values() if p.get("pattern")), key=lambda p: (p["pattern"], p["family"])):
+        k, out = p["pattern"], got.get(p["slug"], {})
+        core = [out.get(n) for n in PATTERN_LAWS[k][PATTERN_CORE[k]] if out.get(n)]
+        is_one = any(held(st) for st in core)
+        summary[k]["candidates"] += 1
+        summary[k]["core law holds"] += is_one
+        verdicts = []
+        for gap in p.get("tier0_gaps", []):
+            sts = [out.get(n) for n in PATTERN_LAWS[k].get(gap, []) if out.get(n)]
+            v = ("refuted" if any(st in ("present", "conditional") for st in sts) else
+                 "confirmed" if any(held(st) for st in sts) else "untested")
+            summary[k][f"gap {v}"] += 1
+            verdicts.append(f"{gap}: {v}")
+        rows.append([k, p["family"], "yes" if is_one else ("no" if core else "n/a"), "; ".join(verdicts),
+                     ", ".join(f"{n} {st}" for n, st in out.items())])
+    cols = ["candidates", "core law holds", "gap confirmed", "gap refuted", "gap untested"]
+    L = ["", "## The patterns of tier 0", "",
+         "Each candidate of a tier 0 pattern is tested against its template: the core law (the grading of a",
+         "composite, additivity of a pairing, a functor's `map_comp`, an action's `stop_stop`, `uncurry_curry`)",
+         "says whether it is one; a law tier 0 found no lemma for is confirmed when it is proved and stated by",
+         "no lemma, refuted when a lemma states it.", "",
+         "| Pattern | " + " | ".join(c.capitalize() for c in cols) + " |", "| --- |" + " --- |" * len(cols)]
+    L += [f"| {k} | " + " | ".join(str(summary[k][c]) for c in cols) + " |" for k in sorted(summary)]
+    L += ["", "| Pattern | Candidate | Core law holds | Tier 0's absent laws | Outcomes |", "| --- | --- | --- | --- | --- |"]
+    L += ["| " + " | ".join(r) + " |" for r in rows]
+    return L
 
 
 # the axioms of the template `Sameness` that say a sameness is a congruence, by property
@@ -845,6 +1240,13 @@ def main():
                    help="the laws to state: the templates' axioms, their API entries, or both")
     g.add_argument("--after", help="the results.json of an earlier run of the axioms: state the API entries of "
                                    "a block only where its axioms all hold")
+    g.add_argument("--patterns", help="a tier 0 report with patterns: also state the laws of their templates for "
+                                      "their candidates (graded, pairing, functor, action, curry)")
+    g.add_argument("--pattern-top", type=int, default=20, help="candidates per pattern with an absent law")
+    g.add_argument("--pattern-controls", type=int, default=3, help="candidates per pattern with all laws named")
+    g.add_argument("--families", help="comma-separated families to test instead of the top of the ranking")
+    g.add_argument("--pattern-decls", help="comma-separated pattern candidates to test instead of the top ones")
+    g.add_argument("--exclude-plan", help="an earlier plan.json: leave out the laws it has, to run only the new ones")
     g.add_argument("--upto", action="store_true",
                    help="the laws of the template Sameness, up to each sameness the family has")
     r = sub.add_parser("run")

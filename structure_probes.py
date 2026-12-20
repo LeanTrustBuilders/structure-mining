@@ -872,13 +872,14 @@ def probe_patterns(ds, stmt, shapes, args):
             if xs and ms and (comp := [t for t in named(name, "{n}_{n}") if combines(t)]):
                 row("action", name, {"composition": comp, "identity": named(
                     name, "{n}_top", "{n}_one", "{n}_zero", "{n}_univ", "{n}_id", "{n}_refl", "{n}_self")},
-                    acting=types[ms[0]], on=rest)
+                    acting=types[ms[0]], on=rest, binders={"acting": bs[ms[0]]["name"], "object": bs[xs[0]]["name"]})
                 break
         # a predicate graded by a constant: `P (K : ℝ≥0) (f : α → β) : Prop`
         if concl == "Prop" and len(bs) >= 2 and types[0] in GRADE_TYPES and "→" in tokens(types[-1]):
             row("graded", name, {"composition": named(name, "comp", "{n}_comp"),
                                  "identity": named(name, "id", "{n}_id", "const"),
-                                 "monotone": named(name, "weaken", "mono", "mono_const", "of_le")})
+                                 "monotone": named(name, "weaken", "mono", "mono_const", "of_le")},
+                binders={"grade": bs[0]["name"], "map": bs[-1]["name"]} if len(bs) == 2 else {})
         # a ternary relation named like an independence
         if concl == "Prop" and TERNARY_HINT.search(short):
             same = collections.Counter(types)
@@ -890,7 +891,8 @@ def probe_patterns(ds, stmt, shapes, args):
                 and types[-1] != concl:
             row("pairing", name, {"additive": named(name, "{n}_add", "add_{n}", "{n}_add_left", "{n}_add_right"),
                                   "homogeneous": named(name, "{n}_smul", "smul_{n}", "{n}_smul_left", "{n}_smul_right"),
-                                  "symmetric": named(name, "{n}_comm", "{n}_symm", "{n}_swap")})
+                                  "symmetric": named(name, "{n}_comm", "{n}_symm", "{n}_swap")},
+                binders={"left": bs[-2]["name"], "right": bs[-1]["name"]})
         # a filter, and its transitivity (`eventually_eventually_nhds`)
         if head_args(concl)[0] == "Filter":
             ev = [u for u in users(i) if "EventuallyEq" in u or "eventuallyEq" in u]
@@ -904,7 +906,9 @@ def probe_patterns(ds, stmt, shapes, args):
             e1, e2 = (endpoints(src) if src else None), (endpoints(tgt) if tgt else None)
             if e1 and e2 and e1[0] == e2[0] and (ab := tensor_factors(e1[1])) and ab[0] == e2[1] \
                     and (e3 := endpoints(e2[2])) and e3[0] == e1[0] and (e3[1], e3[2]) == (ab[1], e1[2]):
-                row("curry", name, {"uncurry": named(name, "uncurry_{n}", "{n}_uncurry")})
+                un = name.rsplit(".", 1)[0] + "." + short.replace("curry", "uncurry") if "." in name else ""
+                row("curry", name, {"uncurry": named(name, "uncurry_{n}", "{n}_uncurry")},
+                    uncurry=un if un in ds.id else None, binder=bs[-1]["name"] if types and src == types[-1] else None)
                 break
         # a map from the morphisms of one family to those of another: a functor
         if bs and bs[0].get("role") == "variable" and (e1 := endpoints(types[0])) and (e2 := endpoints(concl)):
@@ -919,7 +923,7 @@ def probe_patterns(ds, stmt, shapes, args):
                 row("functor", name, {"composition": sorted(ds.name[t] for t in tu & theorem_users(ds, cb)
                                                             & theorem_users(ds, ca))[:3] if cb and ca else [],
                                       "identity": sorted(ds.name[t] for t in tu & theorem_users(ds, ib))[:3] if ib else []},
-                    source=a, target=b)
+                    source=a, target=b, binder=bs[0]["name"], same_objects=(e1[1], e1[2]) == (e2[1], e2[2]))
         # a lift out of a free object or quotient: `lift (f : α → M) : H (F α) M`, or `(α → M) ≃ (F α →* M)`
         forms = []
         if bs and (ef := endpoints(types[0])) and (ec := endpoints(concl)) and ec[2] == ef[2] and ec[1] != ef[1] \
