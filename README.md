@@ -131,11 +131,11 @@ project's own.
 
 | Surfaced | Count |
 | --- | --- |
-| families recognized by shape | 490, 376 of them keyed by a Tau Ceti type |
-| Tau Ceti families with a pair of operations no lemma relates | 112 (218 pairs: 162 `map`/`comap` functoriality, 45 groupoid laws, 9 monoidal, products, copy; `HolderSpace.const` and `map`; `SmoothEmbedding.ofIsSmoothEmbedding` and the identity) |
+| families recognized by shape | 524, 401 of them keyed by a Tau Ceti type |
+| Tau Ceti families with a pair of operations no lemma relates | 128 (251 pairs: 161 `map`/`comap` functoriality along morphisms, 34 along an order (restrictions), 45 groupoid laws, 9 monoidal, products, copy; `HolderSpace.const` and `map`; `SmoothEmbedding.ofIsSmoothEmbedding` and the identity) |
 | families with composition and identity but no `Category`-style instance | 57 of 87 |
 | equal statements under different names | 338 groups, 828 declarations |
-| ranked candidates | 689, 43 of them scoring at least 20 |
+| ranked candidates | 710, 46 of them scoring at least 20 |
 
 Checked against the dataset:
 
