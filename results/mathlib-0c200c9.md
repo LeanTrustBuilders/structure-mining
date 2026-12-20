@@ -102,6 +102,31 @@ Scope `project`; statement facet: statement.
 | Set | 7422 | 27 | SetRel (25), PFun (2) |
 | Inclusion.Interval | 40 | 24 | WithBot (22), WithBot.some (15), WithTop.some (15), WithBot.map (7) |
 
+## Inline uses
+
+| definition | family | sites | modules | lemmas reached by unfolding it (def/defeq sites) |
+| --- | --- | --- | --- | --- |
+| Module.Basis.span |  | 30 | 19 | Module.Basis.coe_mk (15/0), Submodule.map_top (14/0), Submodule.map_span (13/0), Submodule.range_subtype (12/0) |
+| AlgHom.comp | AlgHom | 28 | 19 | AlgHom.toRingHom_injective (0/8), IsLocalization.ringHom_ext (0/2), IsScalarTower.of_algebraMap_eq' (0/2), MvPolynomial.aevalTower_comp_algebraMap (0/1) |
+| Polynomial.map | Polynomial | 27 | 20 | AlgHom.comp_algebraMap (0/3), Ideal.map_map (0/3), Polynomial.aeval_X (0/2), minpoly.eq_of_irreducible (0/2) |
+| Multiset.map | Multiset | 22 | 9 | Multiset.coe_eq_zero (0/8), Multiset.mem_coe (0/7), Multiset.coe_count (0/2), Multiset.coe_eq_coe (0/2) |
+| Ideal.under |  | 18 | 13 | Ideal.map_le_iff_le_comap (5/0), RingHom.comap_ker (4/0), Ideal.comap_map_quotientMk (2/0), Ideal.comap_mono (2/0) |
+| IsLocalization.map |  | 16 | 12 | IsLocalization.ringHom_ext (6/0), IsScalarTower.algebraMap_eq (3/0), IsLocalization.Away.algebraMap_isUnit (3/0), IsScalarTower.of_algebraMap_eq' (3/0) |
+| PrimeSpectrum.comap | PrimeSpectrum | 15 | 7 | Ideal.mem_comap (0/4), Localization.le_comap_primeCompl_iff (0/3), Ideal.comap_top (0/2), Localization.localRingHom_mk' (0/2) |
+| MeasurableEquiv.symm | MeasurableEquiv | 13 | 10 | MeasurableEquiv.measurable (0/13), Measurable.measurePreserving (0/2), Measurable.fun_comp (0/2), MeasurableSet.preimage (0/2) |
+| Valuation.restrict |  | 13 | 8 | MonoidWithZeroHom.ValueGroup₀.embedding_restrict₀ (7/0), MonoidWithZeroHom.ValueGroup₀.restrict₀_apply (5/0), MonoidWithZeroHom.mem_valueGroup (5/0), MonoidWithZeroHom.ValueGroup₀.restrict₀_surjective (5/0) |
+| dNext |  | 11 | 4 | AddMonoidHom.mk'_apply (7/0), HomologicalComplex.extend_d_from_eq_zero (2/0), ChainComplex.next_nat_zero (1/0), HomologicalComplex.homotopyCofiber.inlX_d' (1/0) |
+| AlgEquiv.symm | AlgEquiv | 10 | 5 | RingEquiv.symm_apply_apply (0/3), Algebra.trace_eq_of_equiv_equiv (0/1), MvPolynomial.isEmptyRingEquiv_symm_apply (0/1), AddMonoidAlgebra.uniqueRingEquiv_symm_apply (0/1) |
+| Finset.map | Finset | 10 | 7 | Multiset.filter_attach' (0/1), Multiset.powersetCard_one (0/1), Multiset.map_injective (0/1), Multiset.map_map (0/1) |
+| prevD |  | 10 | 3 | AddMonoidHom.mk'_apply (8/0), HomologicalComplex.extend_d_to_eq_zero (2/0) |
+| Bimod.tensorBimod | Bimod | 9 | 1 | Bimod.TensorBimod.π_tensor_id_actRight (0/9), Bimod.TensorBimod.whiskerLeft_π_actLeft (0/9), Bimod.TensorBimod.left_assoc' (0/3), Bimod.TensorBimod.actRight_one' (0/3) |
+| CategoryTheory.Precoverage.ZeroHypercover.pullback₁ | CategoryTheory.Precoverage.ZeroHypercover | 9 | 5 | CategoryTheory.Limits.pullback.condition_assoc (0/6), CategoryTheory.Limits.pullback.condition (0/5), CategoryTheory.Limits.pullback.hom_ext (0/3), CategoryTheory.Limits.pullbackSymmetry_inv_comp_fst (0/2) |
+| MeasureTheory.Measure.euclideanHausdorffMeasure |  | 9 | 2 | MeasureTheory.Measure.isAddLeftInvariant_eq_smul (1/0), AffineMap.hausdorffMeasure_image (1/0), MeasureTheory.hausdorffMeasure_homothety_image (1/0), Isometry.hausdorffMeasure_preimage (1/0) |
+| AList.toFinmap |  | 8 | 1 | List.perm_nodupKeys (7/0), List.lookup_ext (1/0) |
+| LinearEquiv.refl | LinearEquiv | 8 | 6 | LinearMap.transvection.of_right_eq_zero (0/2), LinearMap.transvection.of_left_eq_zero (0/1), TensorProduct.AlgebraTensorModule.map_id (0/1), IsLocalizedModule.map_id (0/1) |
+| MeasurableEquiv.prodAssoc | MeasurableEquiv | 8 | 5 | MeasurableEquiv.measurable (0/8), MeasureTheory.Measure.map_apply (0/3), Measurable.prodMk (0/3), measurable_id' (0/3) |
+| Module.rank |  | 8 | 6 | Cardinal.mk_fintype (2/0), Cardinal.mk_sum (1/0), Cardinal.mk_eq_zero (1/0), linearIndepOn_id_range_iff (1/0) |
+
 ## Name signatures
 
 | namespace | signature | absent |

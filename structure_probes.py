@@ -9,6 +9,7 @@ verdicts. The method is in README.md.
 usage:
   python3 -I structure_probes.py --dataset DIR --out FILE.json [--md FILE.md] [--scope project|all]
                                  [--top N] [thresholds]
+  python3 -I structure_probes.py --dataset DIR --sites DEFINITION
   python3 -I structure_probes.py --self-test
 
 Probes (sections of the JSON output). Those marked (statement) need the dataset's `statement`
@@ -26,6 +27,9 @@ facet (pretty-printed binder types and conclusions) and are skipped without it.
   leak          (statement) theorems whose statement mentions a family's operations and whose proof
                 uses constants from the operations' own definitions that the statement does not
                 mention: the API does not abstract the implementation there
+  inline        proofs that unfold a definition (through `foo_def`, or definitionally for a family's
+                operations) to use a lemma about what it is built from: the lemma the definition
+                lacks, and the sites a refactor adding it rewrites (`--sites foo` lists them)
   operators     (statement) closure-like operators on sets or predicates (locally, localization,
                 closure, ...) and how many theorems relate them to meets and to the order, the
                 interactions that the nucleus laws need
@@ -153,6 +157,8 @@ def parse():
     p.add_argument("--min-shared", type=int, default=4, help="parallel: least shared names of neighbours")
     p.add_argument("--generic-degree", type=int, default=3000,
                    help="leak: constants used by more proofs than this are generic, never leaks")
+    p.add_argument("--sites", metavar="DEFINITION",
+                   help="list the inline uses of one definition, by the lemma they reach for, and stop")
     p.add_argument("--self-test", action="store_true")
     return p.parse_args()
 
@@ -606,6 +612,102 @@ def probe_leak(ds, shapes, args):
     return rows
 
 
+# lemmas that restate a definition (`dgCompZero_def : dgCompZero f g = dgComp f g _`): a proof using one
+# unfolds the definition
+UNFOLDING = ("_def", "_def'", "_eq_def", "_eq")
+
+
+def inline_sites(ds, o, generic, defeq=True):
+    """Where proofs re-derive inline what `o` lacks: theorems whose proofs use a lemma about a
+    definition `o` is built from (its `base`), reached through an unfolding lemma of `o` (channel
+    `def`), or, with `defeq`, about `o` without the base in their statement (channel `defeq`). The
+    lemmas so used are the API `o` lacks, and the sites are what a refactor adding it rewrites.
+    Returns (base, unfolding lemmas, {lemma: {channel: sites}})."""
+    ids = lambda i, which: {int(j) for j in ds.out(which, i)}
+    base = {j for j in ids(o, "term") - ids(o, "statement") if j != o and ds.kind[j] == "definition"
+            and not generic[j] and ds.package[j] not in ("lean4", "batteries") and not AUX.search(ds.name[j])}
+    if not base:
+        return base, set(), {}
+    name = ds.name[o]
+    unfold = {ds.id[name + s] for s in UNFOLDING if name + s in ds.id and ds.kind[ds.id[name + s]] == "theorem"}
+    cands = {(int(t), "def") for u in unfold for t in ds.into("term", u)}
+    if defeq:
+        cands |= {(int(t), "defeq") for t in ds.into("statement", o) if ds.kind[int(t)] == "theorem"
+                  and not ids(int(t), "statement") & base}
+    about = {}
+
+    def about_base(L):
+        if L not in about:
+            st = ids(L, "statement")
+            about[L] = (ds.kind[L] == "theorem" and bool(st & base) and o not in st and L not in unfold
+                        and not ds.name[L].endswith(("_def", "_def'", "_eq_def")))
+        return about[L]
+
+    # the definition's own API: theorems next to it named after it (`dgCompZero_add`, `add_dgCompZero`)
+    own = re.compile(r"(^|_)" + re.escape(last(name)) + r"(_|$)")
+    ns = ns_of(name)
+    sites = collections.defaultdict(lambda: collections.defaultdict(set))
+    for t, channel in cands:
+        tn = ds.name[t]
+        if t in unfold or (ns_of(tn) in (ns, name) and own.search(last(tn))):
+            continue
+        used = ids(t, "term")
+        # seeing through `o` definitionally, not discharging a hypothesis of `o`'s own API: a lemma
+        # about `AEMeasurable` next to `map_apply_of_aemeasurable` does not count
+        hyp = set()
+        if channel == "defeq":
+            for A in used:
+                st = ids(A, "statement")
+                if o in st:
+                    hyp |= st & base
+        for L in used:
+            if about_base(L) and (channel == "def" or ids(L, "statement") & base - hyp):
+                sites[L][channel].add(t)
+    return base, unfold, sites
+
+
+def probe_inline(ds, shapes, args):
+    """`inline_sites` for the operations of the families (both channels) and for every definition of
+    the project with an unfolding lemma (channel `def`)."""
+    generic = ds.in_degree("term") > args.generic_degree
+    ops = {ds.id[d]: f["family"] for f in shapes for v in f["roles"].values() for d in v
+           if d in ds.id and ds.scope[ds.id[d]] == "project"}
+    for nm, i in ds.id.items():
+        if nm.endswith(UNFOLDING) and ds.kind[i] == "theorem":
+            for s in UNFOLDING:
+                o = ds.id.get(nm[:-len(s)]) if nm.endswith(s) else None
+                if o is not None and o not in ops and ds.kind[o] == "definition" and ds.in_scope(o, args.scope):
+                    ops[o] = None
+    rows = []
+    for o, fam in ops.items():
+        base, unfold, sites = inline_sites(ds, o, generic, defeq=fam is not None)
+        every = {t for v in sites.values() for ts in v.values() for t in ts}
+        if len(every) < 2:
+            continue
+        lemmas = sorted(sites.items(), key=lambda kv: -sum(map(len, kv[1].values())))
+        rows.append({"op": ds.name[o], "family": fam, "base": sorted(ds.name[b] for b in base),
+                     "unfolding": sorted(ds.name[u] for u in unfold), "sites": len(every),
+                     "modules": len({ds.module[t] for t in every}),
+                     "lemmas": [{"lemma": ds.name[L], "def": len(v.get("def", ())), "defeq": len(v.get("defeq", ()))}
+                                for L, v in lemmas[:10]]})
+    rows.sort(key=lambda r: (-r["sites"], r["op"]))
+    return rows
+
+
+def print_sites(ds, name, args):
+    """Every site of `inline_sites` for the definition `name`, by lemma: a refactor's checklist."""
+    if name not in ds.id:
+        sys.exit(f"{name}: not in the dataset")
+    base, unfold, sites = inline_sites(ds, ds.id[name], ds.in_degree("term") > args.generic_degree)
+    print(f"{name}: built from {', '.join(sorted(ds.name[b] for b in base)) or 'nothing found'}; "
+          f"unfolding lemmas: {', '.join(sorted(ds.name[u] for u in unfold)) or 'none'}")
+    for L, v in sorted(sites.items(), key=lambda kv: -sum(map(len, kv[1].values()))):
+        print(f"\n{ds.name[L]}")
+        for channel in ("def", "defeq"):
+            for t in sorted(v.get(channel, ()), key=lambda t: (ds.module[t], ds.name[t])):
+                print(f"  [{channel}] {ds.module[t]}: {ds.name[t]}")
+
+
 def heads_class(cname, concl):
     """Whether a conclusion is an instance of `cname` itself, not a statement that merely mentions it."""
     toks = tokens(strip(concl))
@@ -786,6 +888,9 @@ def markdown(res, top):
     table("Leak", ["family", "theorems", "leaky", "most leaked"],
           [[r["family"], r["theorems"], r["leaky"], ", ".join(f"{n} ({c})" for n, c in r["leaked"][:4])]
            for r in res.get("leak", [])])
+    table("Inline uses", ["definition", "family", "sites", "modules", "lemmas reached by unfolding it (def/defeq sites)"],
+          [[r["op"], r["family"] or "", r["sites"], r["modules"],
+            ", ".join(f"{l['lemma']} ({l['def']}/{l['defeq']})" for l in r["lemmas"][:4])] for r in res.get("inline", [])])
     table("Name signatures", ["namespace", "signature", "absent"],
           [[r["namespace"], r["signature"], ", ".join(r["laws_absent"])] for r in res["names"]])
     table("Existing instances", ["family", "class: declaration"],
@@ -828,6 +933,7 @@ def run(args):
         res["interactions"] = probe_interactions(ds, shapes)
         res["leak"] = probe_leak(ds, shapes, args)
         res["operators"] = probe_operators(ds, stmt, args)
+    res["inline"] = probe_inline(ds, shapes, args)
     res["instances"] = probe_instances(ds, fam_ops, stmt)
     res["parallel"], res["duplicates"] = probe_parallel(ds, suffixes, args)
     res["docstrings"] = probe_docstrings(ds, args)
@@ -876,6 +982,8 @@ def main():
     args = parse()
     if args.self_test:
         return self_test()
+    if args.sites and args.dataset:
+        return print_sites(Dataset(args.dataset), args.sites, args)
     if not args.dataset or not args.out:
         sys.exit("--dataset and --out are required")
     res = run(args)

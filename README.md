@@ -88,6 +88,7 @@ the example. The laws of tier 2 are the axioms of these templates.
 
 ```
 python3 -I structure_probes.py --dataset DIR --out report.json --md report.md
+python3 -I structure_probes.py --dataset DIR --sites Some.definition   # its inline uses, by lemma
 python3 -I structure_probes.py --self-test
 ```
 
@@ -108,6 +109,7 @@ published one: Tau Ceti's review site publishes one several times a day, as the 
 | `interactions` | statement edges | pairs of operations the structure requires to interact (projection and pairing, swap and tensor, map and the composition of the acting morphisms, …) with no theorem mentioning both |
 | `instances` | statement and term edges | abstract classes already instantiated with a family's operations (`Category`, `Functor`, `GaloisConnection`, `Nucleus`, …) |
 | `leak` | term edges | theorems about a family whose proofs use constants of the operations' definitions that their statements do not mention |
+| `inline` | term and statement edges | proofs that unfold a definition (through `foo_def` or `foo_eq`, or, for a family's operations, definitionally) to use a lemma about what it is built from: the lemmas the definition lacks, by the number of proofs that re-derive them. `--sites foo` lists those proofs: what a refactor that adds the lemmas rewrites |
 | `operators` | statement facet and edges | closure-like endomaps on sets or predicates (`locally`, `localization`, `closure`, …) with no theorem relating them to meets or to the order |
 | `parallel` | declaration names, meaning hashes | namespaces with similar name sets, the names most neighbours have and one lacks; equal statements under different names |
 | `docstrings` | docstring facet | structural keywords by namespace |
@@ -148,6 +150,18 @@ Checked against the dataset:
   be false: the structure to match is a bicategory. This is the "false" outcome of the test step.
 - Equal statements: `Fact (0 < 2π)`, `Fact (Nat.Prime 7)` and `finiteDimensional_of_finrank_eq_four`
   are each proved in four namespaces.
+- Inline uses: 2,722 definitions have at least two proofs that unfold them to use a lemma about
+  what they are built from; 66 are operations of a family. Among those, `dgCompZero` (composition
+  of DG morphisms of degree 0, defined as `dgComp f g (zero_add 0)`) leads: 54 declarations in 25
+  modules unfold `dgCompZero_def` to use `dgComp_dgId` (7), `dgComp_zero` (7), `dgId_dgComp` (3),
+  `dgComp_assoc` (3) and homotopy-category lemmas about `dgComp` (12). These are the unit, zero and
+  associativity laws that tier 2 finds stated by no lemma. Outside the families,
+  `ParabolicC2HolderSpace.timeExtension` is unfolded at 77 sites in 31 modules to reach
+  `hasSpatialFDerivAt` and the `slabMk` lemmas, and `GroupPresentation.relators` at 59 to reach
+  `Relator.toWord_mul`, `_gen` and `_pow`. In the definitional channel, casts (`Cell.cast_heq`) and
+  extensionality lemmas (`StrictDoubleFunctor.hext`) also show up. A lemma that discharges a
+  hypothesis of the definition's own API (`Measurable.aemeasurable` next to
+  `map_apply_of_aemeasurable`) does not count.
 
 ## Results on Mathlib
 
@@ -162,6 +176,9 @@ what the probes see where the structure is known:
   `IsSFiniteKernel`) under which the laws hold.
 - `MeasureTheory.Measure`: the Giry monad, with `dirac`, `bind`, `join` and `map`, and theorems relating
   each of the six pairs (unit and `bind`: 4; `bind` and `map`: 15; …).
+- Inline uses: 200 definitions, far fewer and smaller than in Tau Ceti; the largest is
+  `Module.Basis.span`, unfolded at 30 sites to use `Basis.coe_mk`, `Submodule.map_top` and
+  `Submodule.map_span`.
 - New gaps of the monad roles: `ProbabilityMeasure` (`diracProba` and `map`), `Filter` (`join` with
   `bind` and with `map`), `Multiset` (`bind` and `join`), `Computation` (`join` with `pure`, `bind`
   and `map`). Monads whose lemmas use the class's `pure` and `>>=` (`Trunc`, `PLift`, `Semiquot`) show
@@ -298,7 +315,7 @@ and unitors are fields of an instance, which this detection does not see.
 | Tau Ceti `8befae0`, with the statement facet | 97,944 | 5 to 10 s | 0.7 GB |
 | Tau Ceti `8befae0`, without | 97,944 | 4 s | 0.5 GB |
 | LeanMachineLearning `d707a02` | 2,753 | 0.5 s | 0.07 GB |
-| Tau Ceti `7a603b6`, signature fallback | 1,159,860 | 1.5 min | 6.4 GB |
+| Tau Ceti `7a603b6`, signature fallback | 1,159,860 | 1.5 min | 6.5 GB |
 | Mathlib `0c200c9` (v4.37.0-rc2, from `mathlib-datasets`) | 333,301 | 20 s | 1.4 GB |
 
 ## Known noise
