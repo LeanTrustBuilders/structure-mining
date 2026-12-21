@@ -215,6 +215,9 @@ Checked against the dataset:
   nucleus laws, and `LocallyAnalytic` (a predicate, as `ProbabilityTheory.Locally` is) states
   monotonicity and meets only.
 
+A survey of one cluster, the homotopy notions of Tau Ceti, against a standard API taken from Mathlib's
+names: [`results/homotopy-cluster-tauceti-7a603b6.md`](results/homotopy-cluster-tauceti-7a603b6.md).
+
 ## Detection benchmark
 
 `benchmark/mathlib-cases.json` lists, for each structure of the catalogue, Mathlib families known to
