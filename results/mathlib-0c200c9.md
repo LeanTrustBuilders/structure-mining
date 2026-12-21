@@ -4,28 +4,28 @@ Scope `project`; statement facet: statement.
 
 ## Ranking
 
-| family | kind | score | gaps | no instance | users |
-| --- | --- | --- | --- | --- | --- |
-| CategoryTheory.Functor | shape | 213.46 | copy–swap×, copy–tensor×, of_function–comp, of_function–id, tensor⊕–comp, tensor⊕–id, swap⊕–tensor⊕, associator⊕–tensor⊕ | False | 10374 |
-| Equiv | shape | 161.97 | discard–comp, discard–tensor×, associator×–tensor×, unitor×–tensor×, swap⊕–tensor⊕, associator⊕–tensor⊕, unitor⊕–tensor⊕ | False | 2941 |
-| OpenPartialHomeomorph | shape | 136.64 | of_function–comp, of_function–id, swap×–tensor×, map–act.id, comap–act.id, map–comap | True | 370 |
-| MeasurableEquiv | shape | 131.92 | discard–comp, discard–tensor×, tensor×–comp, tensor×–id, tensor⊕–comp, tensor⊕–id, swap×–tensor×, associator×–tensor×, unitor×–tensor× | False | 106 |
-| Homeomorph | shape | 128.53 | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor×, unitor×–tensor×, swap⊕–tensor⊕, associator⊕–tensor⊕ | True | 260 |
-| LinearEquiv | shape | 125.66 | discard–comp, discard–tensor×, tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× | False | 1124 |
-| ContinuousMonoidHom | shape | 108.73 | comp–id, copy–comp, copy–swap×, copy–tensor×, projection–pairing, pairing–comp, tensor×–comp, tensor×–id, swap×–tensor× | False | 38 |
-| ContinuousAddMonoidHom | shape | 95.86 | comp–id, copy–comp, copy–swap×, copy–tensor×, projection–pairing, pairing–comp, tensor×–comp, tensor×–id, swap×–tensor× | False | 25 |
-| RingHom | shape | 89.41 | tensor×–id, comap–act.comp, comap–act.id | False | 21784 |
-| ContinuousLinearEquiv | shape | 84.85 | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× | True | 305 |
-| PartialEquiv | shape | 75.22 | map–act.id, comap–act.id, map–comap | True | 391 |
-| SummationFilter | shape | 73.77 | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap | False | 16 |
-| UniformEquiv | shape | 73.47 | inverse–comp, tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor×, unitor×–tensor× | True | 36 |
-| MulEquiv | shape | 72.42 | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× | False | 503 |
-| AddEquiv | shape | 72.34 | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× | False | 506 |
-| AffineEquiv | shape | 65.46 | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× | True | 82 |
-| ContinuousLinearMap | shape | 63.53 | tensor×–comp, tensor×–id, map–act.id | False | 843 |
-| MonoidHom | shape | 62.58 | tensor×–id, comap–act.comp, comap–act.id | False | 920 |
-| MeasureTheory.FiniteMeasure | shape | 62.41 | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap | False | 18 |
-| Finpartition | shape | 61.51 | map–comap, map–act.comp, map–act.id, comap–act.comp, comap–act.id | False | 9 |
+| family | kind | score | gaps | no instance | users | consumers |
+| --- | --- | --- | --- | --- | --- | --- |
+| CategoryTheory.Functor | shape | 213.46 | copy–swap×, copy–tensor×, of_function–comp, of_function–id, tensor⊕–comp, tensor⊕–id, swap⊕–tensor⊕, associator⊕–tensor⊕ | False | 10374 | 0 |
+| Equiv | shape | 161.97 | discard–comp, discard–tensor×, associator×–tensor×, unitor×–tensor×, swap⊕–tensor⊕, associator⊕–tensor⊕, unitor⊕–tensor⊕ | False | 2941 | 0 |
+| OpenPartialHomeomorph | shape | 136.64 | of_function–comp, of_function–id, swap×–tensor×, map–act.id, comap–act.id, map–comap | True | 370 | 0 |
+| MeasurableEquiv | shape | 131.92 | discard–comp, discard–tensor×, tensor×–comp, tensor×–id, tensor⊕–comp, tensor⊕–id, swap×–tensor×, associator×–tensor×, unitor×–tensor× | False | 106 | 1 |
+| Homeomorph | shape | 128.53 | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor×, unitor×–tensor×, swap⊕–tensor⊕, associator⊕–tensor⊕ | True | 260 | 0 |
+| LinearEquiv | shape | 125.66 | discard–comp, discard–tensor×, tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× | False | 1124 | 0 |
+| ContinuousMonoidHom | shape | 108.73 | comp–id, copy–comp, copy–swap×, copy–tensor×, projection–pairing, pairing–comp, tensor×–comp, tensor×–id, swap×–tensor× | False | 38 | 4 |
+| ContinuousAddMonoidHom | shape | 95.86 | comp–id, copy–comp, copy–swap×, copy–tensor×, projection–pairing, pairing–comp, tensor×–comp, tensor×–id, swap×–tensor× | False | 25 | 2 |
+| RingHom | shape | 89.41 | tensor×–id, comap–act.comp, comap–act.id | False | 21784 | 0 |
+| ContinuousLinearEquiv | shape | 84.85 | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× | True | 305 | 1 |
+| PartialEquiv | shape | 75.22 | map–act.id, comap–act.id, map–comap | True | 391 | 0 |
+| SummationFilter | shape | 73.77 | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap | False | 16 | 0 |
+| UniformEquiv | shape | 73.47 | inverse–comp, tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor×, unitor×–tensor× | True | 36 | 0 |
+| MulEquiv | shape | 72.42 | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× | False | 503 | 0 |
+| AddEquiv | shape | 72.34 | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× | False | 506 | 0 |
+| AffineEquiv | shape | 65.46 | tensor×–comp, tensor×–id, swap×–tensor×, associator×–tensor× | True | 82 | 0 |
+| ContinuousLinearMap | shape | 63.53 | tensor×–comp, tensor×–id, map–act.id | False | 843 | 1 |
+| MonoidHom | shape | 62.58 | tensor×–id, comap–act.comp, comap–act.id | False | 920 | 0 |
+| MeasureTheory.FiniteMeasure | shape | 62.41 | map–act.comp, map–act.id, comap–act.comp, comap–act.id, map–comap | False | 18 | 0 |
+| Finpartition | shape | 61.51 | map–comap, map–act.comp, map–act.id, comap–act.comp, comap–act.id | False | 9 | 0 |
 
 ## Families by shape
 
@@ -107,25 +107,50 @@ Scope `project`; statement facet: statement.
 | definition | family | sites | modules | lemmas reached by unfolding it (def/defeq sites) |
 | --- | --- | --- | --- | --- |
 | Module.Basis.span |  | 30 | 19 | Module.Basis.coe_mk (15/0), Submodule.map_top (14/0), Submodule.map_span (13/0), Submodule.range_subtype (12/0) |
-| AlgHom.comp | AlgHom | 28 | 19 | AlgHom.toRingHom_injective (0/8), IsScalarTower.of_algebraMap_eq' (0/2), IsLocalization.ringHom_ext (0/2), AlgHom.comp_algebraMap (0/1) |
-| Polynomial.map | Polynomial | 27 | 20 | AlgHom.comp_algebraMap (0/3), Ideal.map_map (0/3), Polynomial.eq_C_of_degree_eq_zero (0/2), MvPolynomial.finSuccEquiv_apply (0/2) |
+| AlgHom.comp | AlgHom | 28 | 19 | AlgHom.toRingHom_injective (0/8), IsLocalization.ringHom_ext (0/2), IsScalarTower.of_algebraMap_eq' (0/2), Ideal.comap_comap (0/1) |
+| Polynomial.map | Polynomial | 27 | 20 | AlgHom.comp_algebraMap (0/3), Ideal.map_map (0/3), minpoly.eq_of_irreducible (0/2), MvPolynomial.finSuccEquiv_apply (0/2) |
 | Multiset.map | Multiset | 22 | 9 | Multiset.coe_eq_zero (0/8), Multiset.mem_coe (0/7), Multiset.coe_count (0/2), Multiset.coe_eq_coe (0/2) |
-| Ideal.under |  | 18 | 13 | Ideal.map_le_iff_le_comap (5/0), RingHom.comap_ker (4/0), IsLocalization.isLocalization_isLocalization_atPrime_isLocalization (2/0), Ideal.comap_comap (2/0) |
-| IsLocalization.map |  | 16 | 12 | IsLocalization.ringHom_ext (6/0), IsScalarTower.of_algebraMap_eq' (3/0), IsLocalization.Away.algebraMap_isUnit (3/0), IsScalarTower.algebraMap_eq (3/0) |
-| PrimeSpectrum.comap | PrimeSpectrum | 15 | 7 | Ideal.mem_comap (0/4), Localization.le_comap_primeCompl_iff (0/3), Localization.localRingHom_mk' (0/2), Ideal.comap_top (0/2) |
-| MeasurableEquiv.symm | MeasurableEquiv | 13 | 10 | MeasurableEquiv.measurable (0/13), Measurable.measurePreserving (0/2), MeasureTheory.Measure.map_map (0/2), MeasureTheory.Measure.map_apply (0/2) |
-| Valuation.restrict |  | 13 | 8 | MonoidWithZeroHom.ValueGroup₀.embedding_restrict₀ (7/0), MonoidWithZeroHom.ValueGroup₀.restrict₀_surjective (5/0), MonoidWithZeroHom.ValueGroup₀.restrict₀_apply (5/0), MonoidWithZeroHom.mem_valueGroup (5/0) |
+| Ideal.under |  | 18 | 13 | Ideal.map_le_iff_le_comap (5/0), RingHom.comap_ker (4/0), Ideal.comap_map_quotientMk (2/0), Ideal.comap_mono (2/0) |
+| IsLocalization.map |  | 16 | 12 | IsLocalization.ringHom_ext (6/0), IsScalarTower.algebraMap_eq (3/0), IsLocalization.Away.algebraMap_isUnit (3/0), IsScalarTower.of_algebraMap_eq' (3/0) |
+| PrimeSpectrum.comap | PrimeSpectrum | 15 | 7 | Ideal.mem_comap (0/4), Localization.le_comap_primeCompl_iff (0/3), Ideal.comap_top (0/2), Localization.localRingHom_mk' (0/2) |
+| MeasurableEquiv.symm | MeasurableEquiv | 13 | 10 | MeasurableEquiv.measurable (0/13), Measurable.fun_comp (0/2), MeasurableSet.preimage (0/2), Measurable.prodMk (0/2) |
+| Valuation.restrict |  | 13 | 8 | MonoidWithZeroHom.ValueGroup₀.embedding_restrict₀ (7/0), MonoidWithZeroHom.ValueGroup₀.restrict₀_apply (5/0), MonoidWithZeroHom.mem_valueGroup (5/0), MonoidWithZeroHom.ValueGroup₀.restrict₀_surjective (5/0) |
 | dNext |  | 11 | 4 | AddMonoidHom.mk'_apply (7/0), HomologicalComplex.extend_d_from_eq_zero (2/0), HomologicalComplex.homotopyCofiber.inlX_d' (1/0), ChainComplex.next_nat_zero (1/0) |
-| AlgEquiv.symm | AlgEquiv | 10 | 5 | RingEquiv.symm_apply_apply (0/3), AlgEquiv.toRingHom_toAlgHom (0/1), AlgEquiv.coe_toRingEquiv (0/1), AddMonoidAlgebra.uniqueRingEquiv_symm_apply (0/1) |
-| Finset.map | Finset | 10 | 7 | Multiset.powersetCard_one (0/1), Multiset.map_injective (0/1), Multiset.map_map (0/1), Multiset.map_congr (0/1) |
+| AlgEquiv.symm | AlgEquiv | 10 | 5 | RingEquiv.symm_apply_apply (0/3), Algebra.trace_eq_of_equiv_equiv (0/1), MvPolynomial.isEmptyRingEquiv_symm_apply (0/1), AddMonoidAlgebra.curryRingEquiv_symm_single (0/1) |
+| Finset.map | Finset | 10 | 7 | Multiset.range_add_eq_union (0/1), Multiset.powersetCard_one (0/1), Multiset.map_injective (0/1), Multiset.map_map (0/1) |
 | prevD |  | 10 | 3 | AddMonoidHom.mk'_apply (8/0), HomologicalComplex.extend_d_to_eq_zero (2/0) |
 | Bimod.tensorBimod | Bimod | 9 | 1 | Bimod.TensorBimod.π_tensor_id_actRight (0/9), Bimod.TensorBimod.whiskerLeft_π_actLeft (0/9), Bimod.TensorBimod.left_assoc' (0/3), Bimod.TensorBimod.actRight_one' (0/3) |
 | CategoryTheory.Precoverage.ZeroHypercover.pullback₁ | CategoryTheory.Precoverage.ZeroHypercover | 9 | 5 | CategoryTheory.Limits.pullback.condition_assoc (0/6), CategoryTheory.Limits.pullback.condition (0/5), CategoryTheory.Limits.pullback.hom_ext (0/3), CategoryTheory.Limits.pullbackSymmetry_inv_comp_fst (0/2) |
-| MeasureTheory.Measure.euclideanHausdorffMeasure |  | 9 | 2 | Isometry.hausdorffMeasure_preimage (1/0), Isometry.map_hausdorffMeasure (1/0), MeasureTheory.hausdorffMeasure_homothety_preimage (1/0), Isometry.hausdorffMeasure_image (1/0) |
+| MeasureTheory.Measure.euclideanHausdorffMeasure |  | 9 | 2 | MeasureTheory.Measure.isAddLeftInvariant_eq_smul (1/0), MeasureTheory.hausdorffMeasure_homothety_image (1/0), Isometry.hausdorffMeasure_preimage (1/0), AffineMap.hausdorffMeasure_image (1/0) |
 | AList.toFinmap |  | 8 | 1 | List.perm_nodupKeys (7/0), List.lookup_ext (1/0) |
-| LinearEquiv.refl | LinearEquiv | 8 | 6 | LinearMap.transvection.of_right_eq_zero (0/2), TensorProduct.AlgebraTensorModule.map_id (0/1), DividedPowerAlgebra.map_id (0/1), LinearMap.transvection.of_left_eq_zero (0/1) |
+| LinearEquiv.refl | LinearEquiv | 8 | 6 | LinearMap.transvection.of_right_eq_zero (0/2), Submodule.map_id (0/1), Homogenization.map_id (0/1), DividedPowerAlgebra.map_id (0/1) |
 | MeasurableEquiv.prodAssoc | MeasurableEquiv | 8 | 5 | MeasurableEquiv.measurable (0/8), MeasureTheory.Measure.map_apply (0/3), Measurable.prodMk (0/3), measurable_id' (0/3) |
-| Module.rank |  | 8 | 6 | Cardinal.mk_fintype (2/0), Cardinal.mk_eq_zero (1/0), linearIndepOn_id_range_iff (1/0), LinearIndependent.linearIndepOn_id (1/0) |
+| Module.rank |  | 8 | 6 | Cardinal.mk_fintype (2/0), Cardinal.mk_sum (1/0), Cardinal.mk_eq_zero (1/0), linearIndepOn_id_range_iff (1/0) |
+
+## Consumers
+
+| family | roadmap | strong | inherited | weak | by gap (strong/inherited/weak) | strong sites (evidence) |
+| --- | --- | --- | --- | --- | --- | --- |
+| CategoryTheory.NatTrans |  | 6 | 1 | 0 | comp–id 6/1/0 | instCategoryTruncated (ext: ext; lemmas); instCategoryObjOppositeSimplexCategoryNerve (ext: ext; lemmas) |
+| ProbabilityTheory.Kernel |  | 6 | 0 | 2 | discard–tensor× 6/0/1, copy–discard 4/0/3 | deterministic_deterministic (ext: ext; lemmas); instComonObj (below: deterministic_comp_deterministic, deterministic_map, deterministic_parallelComp_deterministic); deterministic_deterministic (ext: ext; lemmas); instCopyDiscardCategory (ext: ext; lemmas) |
+| ContinuousMonoidHom |  | 4 | 0 | 3 | pairing–comp 3/0/0, projection–pairing 2/0/1, comp–id 1/0/1, tensor×–comp 0/0/1 | instCommGroup (ext: ext); instCommMonoid (ext: ext); instCommMonoid (ext: ext); instCommGroup (ext: ext); resEquiv (ext: ext) |
+| FormalMultilinearSeries |  | 4 | 0 | 1 | map–comap 4/0/0, map–act.comp 0/0/1 | one_add_rpow_hasFPowerSeriesOnBall_zero (ext: ext; lemmas); one_div_one_sub_rpow_hasFPowerSeriesOnBall_zero (ext: ext; lemmas) |
+| ContinuousAddMonoidHom |  | 2 | 0 | 3 | pairing–comp 2/0/0, projection–pairing 1/0/1, comp–id 0/0/1, tensor×–comp 0/0/1 | instAddCommGroup (ext: ext); instAddCommMonoid (ext: ext); instAddCommMonoid (ext: ext) |
+| CategoryTheory.Pretriangulated.TriangleMorphism |  | 1 | 0 | 10 | comp–id 1/0/10 | triangleCategory (ext: ext) |
+| MeasurableEquiv |  | 1 | 0 | 8 | tensor×–comp 1/0/5, tensor×–id 0/0/4, tensor⊕–comp 0/0/3, associator×–tensor× 0/0/2 | volume_preserving_symm_measurableEquiv_toLp_prod (ext: ext) |
+| ContinuousLinearEquiv |  | 1 | 0 | 7 | tensor×–id 1/0/5, tensor×–comp 0/0/4 | negAt_symm (ext: ext) |
+| ContinuousLinearMap |  | 1 | 0 | 5 | tensor×–comp 1/0/5, tensor×–id 0/0/1 | prodMapL (ext: ext) |
+| CategoryTheory.BasedNatTrans |  | 1 | 0 | 4 | comp–id 1/0/4 | homCategory (ext: ext; lemmas) |
+| IsometryEquiv |  | 1 | 0 | 3 | comp–id 1/0/2, inverse–id 1/0/3 | instGroup (ext: ext); instGroup (ext: ext) |
+| NormedAddGroupHom |  | 1 | 0 | 2 | comp–id 1/0/2 | map_id (ext: ext) |
+| Semiquot |  | 1 | 0 | 1 | bind–map 1/0/1, unit–bind 0/0/1, unit–map 0/0/1, map–act.comp 0/0/1, map–act.id 0/0/1 | instLawfulMonad (ext: ext; lemmas) |
+| CategoryTheory.Lax.LaxTrans.Modification |  | 1 | 0 | 0 | comp–id 1/0/0 | homCategory (ext: ext; lemmas) |
+| CategoryTheory.Lax.OplaxTrans.Modification |  | 1 | 0 | 0 | comp–id 1/0/0 | homCategory (ext: ext; lemmas) |
+| CategoryTheory.Oplax.LaxTrans.Modification |  | 1 | 0 | 0 | comp–id 1/0/0 | homCategory (ext: ext; lemmas) |
+| CategoryTheory.Oplax.OplaxTrans.Modification |  | 1 | 0 | 0 | comp–id 1/0/0 | homCategory (ext: ext; lemmas) |
+| CategoryTheory.Oplax.StrongTrans.Modification |  | 1 | 0 | 0 | comp–id 1/0/0 | homCategory (ext: ext; lemmas) |
+| CategoryTheory.Pseudofunctor.StrongTrans.Modification |  | 1 | 0 | 0 | comp–id 1/0/0 | homCategory (ext: ext; lemmas) |
+| LocallyConstant |  | 1 | 0 | 0 | unit–map 1/0/0 | adjunction_left_triangle (ext: ext) |
 
 ## Pattern: action
 

@@ -25,7 +25,8 @@ the structure each seems to carry, and the gaps in their API. It needs no Lean a
    for the maps between two families; missing definitions (deterministic morphisms, marginals);
    theorems transferred from the abstract theory; parallel APIs unified; generalizations.
 5. **Triage.** Ranking by gaps, by how much the library uses the family, and by how much its proofs
-   reach into the definitions of its operations.
+   reach into the definitions of its operations. A missing law is worth adding when existing proofs
+   would use it: those that re-derive it in place (its consumers), or the roadmap step that needs it.
 
 Detection runs in tiers, each cheaper than the next: scripts over the dataset (tier 0, this
 repository), a metaprogram pass (tier 1), axiom statements tried with `rfl`, `simp` and `exact?`
@@ -110,6 +111,7 @@ of its own template.
 ```
 python3 -I structure_probes.py --dataset DIR --out report.json --md report.md
 python3 -I structure_probes.py --dataset DIR --sites Some.definition   # its inline uses, by lemma
+python3 -I structure_probes.py --dataset DIR --consumers Some.Family report.json   # who needs its laws
 python3 -I structure_probes.py --check benchmark/mathlib-cases.json report.json   # known cases found?
 python3 -I structure_probes.py --self-test
 ```
@@ -132,6 +134,7 @@ published one: Tau Ceti's review site publishes one several times a day, as the 
 | `instances` | statement and term edges | abstract classes already instantiated with a family's operations (`Category`, `Functor`, `GaloisConnection`, `Nucleus`, …) |
 | `leak` | term edges | theorems about a family whose proofs use constants of the operations' definitions that their statements do not mention |
 | `inline` | term and statement edges | proofs that unfold a definition (through `foo_def` or `foo_eq`, or, for a family's operations, definitionally) to use a lemma about what it is built from: the lemmas the definition lacks, by the number of proofs that re-derive them. `--sites foo` lists those proofs: what a refactor that adds the lemmas rewrites |
+| `consumers` | term and statement edges, `roadmap` and `source` facets | for each interaction gap, the declarations whose term (proofs included) uses both operations, so handles their interaction with no law to cite. Strong sites re-derive the law in place: through the family's extensionality (`ext`, `…_injective`), or through the law one level down, a lemma relating what the two operations are built from and shaped like a law (`dgComp_dgId` after unfolding `dgCompZero_def`; a lemma that names other morphisms, `dgComp_coneRotateHom_coneRotateInv`, says that two given morphisms are inverse and does not count). Inherited sites have that evidence in the body of a definition they use as well (they re-derive the law next to it, or `dsimp` copies its proof into their statement: the source tells); weak sites only mention both operations (a functor's `map_id` and `map_comp`). With the roadmap of each site. `--consumers Family report.json` lists the sites with the lemmas that are the evidence |
 | `patterns` | statement or signature facet, lemma names | structures that one definition's type shows, with the laws its lemmas' names state: an action (`op m (op n x) = op (m * n) x` as `op_op`: `stoppedProcess`, `Set.indicator`, `Measure.restrict`), a predicate graded by a constant (`LipschitzWith K f`), a map between two families of morphisms (a functor: `Kernel.deterministic`), a `lift` out of a free object or quotient (`FreeGroup.lift`, `MvPolynomial.aeval`), currying (`TensorProduct.curry`), a filter and its transitivity (`nhds`, `eventually_eventually_nhds`), a pairing (`dotProduct`), a ternary relation named like an independence (`CondIndep`) |
 | `operators` | statement facet and edges | closure-like endomaps on sets or predicates (`locally`, `localization`, `closure`, …), possibly curried (`Locally p 𝓕 X P` is a predicate on `X`), and which laws of a nucleus theorems state: monotone, inflationary, idempotent, preserving meets. A nucleus is a topology on the predicates, whose fixed points are the sheaves |
 | `gluing` | statement or signature facet | for the restrictions along an order: theorems with a hypothesis about the restrictions of an element to every piece of a cover (`∀ i, P (x.restrict ⋯)`, with `⨆ i, U i = U`) and a conclusion about the element itself, `P x` or `x = y` (locality) or `∃ x, …` (gluing). Along an order, statements print proofs as `⋯`, so the functoriality of a restriction is found by lemma names (`restrict_restrict`, `restrict_trans`; `restrict_self`, `restrict_refl`) |
@@ -186,6 +189,25 @@ Checked against the dataset:
   extensionality lemmas (`StrictDoubleFunctor.hext`) also show up. A lemma that discharges a
   hypothesis of the definition's own API (`Measurable.aemeasurable` next to
   `map_apply_of_aemeasurable`) does not count.
+- Consumers: of the 136 ranked families with interaction gaps, 41 have declarations whose term
+  uses both operations of a gap, and 10 have strong sites: 16 declarations, with 6 inherited and
+  146 weak. For the other 95, no declaration of the library combines the two operations, so a law
+  relating them would have no proof to serve. Read in the sources, 10 of the 16 strong sites
+  re-derive the law in place, 4 do so in part, and 2 prove that a given composite is an identity
+  (`DGFunctor.isoOfComponents`). They are `dgCompZero`'s unit laws, through `dgComp_dgId` and
+  `dgId_dgComp` after unfolding `dgCompZero_def` (`homMk_edgeMk_eq_of_homOf_eq` and
+  `leftMappingSpaceEdge` in the roadmap EnhancedDerivedSheaves, the category instance of the homotopy
+  category and `isTriangulated` in DGAInfinity); the category instances of `PrelaxTightTrans`,
+  `LaxTightTrans`, `OplaxTightTrans` and `PointRepresentationCat.Hom`, whose unit laws are proved by
+  extensionality in the instance and stated nowhere else; `rigidifiedIso_eq_of_autSubgroup_eq_bot`
+  (JacobianChallenge), which proves an equation of `RigidifiedIso`s built with `trans` and `symm` by
+  extensionality; and `orderIdealCongr`, which proves that `comap` undoes `map`. Checked against
+  the first Tau Ceti PRs of this method: the unit-law sites that #63855 rewrote are two strong sites
+  and one inherited (`leftMappingSpaceEdge_edge_coe`; the fourth site it rewrote uses a zero law,
+  which the catalogue does not have); the one site that #63937 rewrote is `RigidifiedIso`'s only
+  strong site; `GradedPairEquiv` and `StarHomotopyEquiv`, whose PRs (#63924, #63941) were closed
+  because no proof used their laws, have none. Of the top 20 families of the ranking, only
+  `HolderSpace` has a strong site: the ranking measures gaps and users, not consumers.
 - Sheaves: none found. 28 definitions restrict along an order, 10 of them with both functoriality
   lemmas (`ContMDiffAlmostComplexStructure.ofLE_ofLE` and `ofLE_refl`); most `ofLE` restrict the
   smoothness degree (`m ≤ n` in `ℕ∞`), not an open set. No theorem about them quantifies over the
@@ -224,6 +246,15 @@ what the probes see where the structure is known:
 - Inline uses: 200 definitions, far fewer and smaller than in Tau Ceti; the largest is
   `Module.Basis.span`, unfolded at 30 sites to use `Basis.coe_mk`, `Submodule.map_top` and
   `Submodule.map_span`.
+- Consumers: of 266 ranked families with interaction gaps, 113 have declarations whose term uses
+  both operations of a gap, 21 have strong sites (38 declarations, 1 inherited, 639 weak). Most strong
+  sites are instances whose fields prove the laws for the family's own operations by
+  extensionality: `Functor.category` and the category instances of modifications of lax and oplax
+  transformations, the commutative group structures of `ContinuousMonoidHom` (pairing with
+  composition), and for kernels `SFinKer.instCopyDiscardCategory` and `SFinKer.instComonObj`, which
+  re-derive the copy–discard laws of `Kernel` from the `deterministic` lemmas. The 4 sites of
+  `FormalMultilinearSeries` (`hasFPowerSeriesAt_log_one`, …) prove power series equal by
+  extensionality and mention `map` and `comap` in passing: noise.
 - Sheaves: `ProbabilityTheory.Locally`, localization by stopping times, is found as an operator on
   predicates on processes with all four nucleus laws stated (`Locally.mono`, `Locally.of_prop`,
   `IsStable.locally_locally_iff`, `IsStable.locally_and_iff`): a topology, whose fixed points, the
@@ -452,11 +483,14 @@ and unitors are fields of an instance, which this detection does not see.
 
 | Dataset | Declarations | Time | Memory |
 | --- | --- | --- | --- |
-| Tau Ceti `8befae0`, with the statement facet | 97,944 | 5 to 10 s | 0.7 GB |
-| Tau Ceti `8befae0`, without | 97,944 | 4 s | 0.5 GB |
-| LeanMachineLearning `d707a02` | 2,753 | 0.5 s | 0.07 GB |
+| Tau Ceti `8befae0`, with the statement facet | 97,944 | 7 s | 0.4 GB |
+| Tau Ceti `8befae0`, without | 97,944 | 4 s | 0.3 GB |
+| LeanMachineLearning `d707a02` | 2,753 | 0.5 s | 0.06 GB |
 | Tau Ceti `7a603b6`, signature fallback | 1,159,860 | 1.6 min | 6.5 GB |
-| Mathlib `0c200c9` (v4.37.0-rc2, from `mathlib-datasets`) | 333,301 | 22 s | 1.4 GB |
+| Mathlib `0c200c9` (v4.37.0-rc2, from `mathlib-datasets`) | 333,301 | 72 s | 1.2 GB |
+
+The `7a603b6` row predates the consumers probe (7 s of the Mathlib run) and the streamed reading of
+`decls.jsonl`, which lowered the other rows' memory.
 
 ## Known noise
 

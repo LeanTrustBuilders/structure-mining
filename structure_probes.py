@@ -10,6 +10,7 @@ usage:
   python3 -I structure_probes.py --dataset DIR --out FILE.json [--md FILE.md] [--scope project|all]
                                  [--top N] [thresholds]
   python3 -I structure_probes.py --dataset DIR --sites DEFINITION
+  python3 -I structure_probes.py --dataset DIR --consumers FAMILY REPORT.json
   python3 -I structure_probes.py --check CASES.json REPORT.json
   python3 -I structure_probes.py --self-test
 
@@ -31,6 +32,11 @@ facet (pretty-printed binder types and conclusions) and are skipped without it.
   inline        proofs that unfold a definition (through `foo_def`, or definitionally for a family's
                 operations) to use a lemma about what it is built from: the lemma the definition
                 lacks, and the sites a refactor adding it rewrites (`--sites foo` lists them)
+  consumers     (statement) for each interaction gap, the declarations whose term uses both
+                operations, so handles their interaction without a law: strong when they re-derive
+                it in place (the family's `ext`, or the law one level down, `dgComp_dgId` after
+                unfolding `dgCompZero`), with their roadmaps (`roadmap` facet); a law with no
+                consumer has no proof to serve (`--consumers FAMILY REPORT` lists the sites)
   operators     (statement) closure-like operators on sets or predicates (locally, localization,
                 closure, ...) and which laws of a nucleus theorems state (monotone, inflationary,
                 idempotent, preserving meets): a nucleus is a topology, whose fixed points are sheaves
@@ -170,6 +176,9 @@ def parse():
                    help="leak: constants used by more proofs than this are generic, never leaks")
     p.add_argument("--sites", metavar="DEFINITION",
                    help="list the inline uses of one definition, by the lemma they reach for, and stop")
+    p.add_argument("--consumers", nargs=2, metavar=("FAMILY", "REPORT"),
+                   help="list the consumer sites of one family's gaps (roles and gaps read from a report, "
+                        "a JSON output on the same dataset), and stop")
     p.add_argument("--check", nargs=2, metavar=("CASES", "REPORT"),
                    help="whether the report (a JSON output) finds the known cases of a benchmark, and stop")
     p.add_argument("--self-test", action="store_true")
@@ -182,16 +191,23 @@ class Dataset:
     def __init__(self, path):
         self.path = Path(path)
         self.meta = json.loads((self.path / "meta.json").read_text())
-        decls = [json.loads(line) for line in open(self.path / "decls.jsonl")]
-        n = max(d["id"] for d in decls) + 1
-        self.n = n
-        self.name, self.kind, self.scope = [""] * n, [""] * n, [""] * n
-        self.package, self.meaning, self.module = [""] * n, [""] * n, [""] * n
-        for d in decls:
+        # streamed, with the strings shared by many rows interned: a million rows held as parsed
+        # dictionaries take gigabytes
+        cols = ("name", "kind", "scope", "package", "meaning", "module")
+        for c in cols:
+            setattr(self, c, [])
+        for line in open(self.path / "decls.jsonl"):
+            d = json.loads(line)
             i = d["id"]
-            self.name[i], self.kind[i], self.scope[i] = d["name"], d["kind"], d["scope"]
-            self.package[i], self.meaning[i] = d.get("package", ""), d.get("hashes", {}).get("meaning", "")
-            self.module[i] = d.get("module", "")
+            if i >= len(self.name):
+                grow = [""] * (i + 1 - len(self.name))
+                for c in cols:
+                    getattr(self, c).extend(grow)
+            self.name[i] = d["name"]
+            self.kind[i], self.scope[i] = sys.intern(d["kind"]), sys.intern(d["scope"])
+            self.package[i], self.module[i] = sys.intern(d.get("package", "")), sys.intern(d.get("module", ""))
+            self.meaning[i] = d.get("hashes", {}).get("meaning", "")
+        self.n = n = len(self.name)
         self.id = {nm: i for i, nm in enumerate(self.name) if nm}
         self._edges = {}
         facets = {f["name"]: f["file"] for f in self.meta.get("facets", [])}
@@ -579,25 +595,32 @@ def theorem_users(ds, ids):
     return s
 
 
+def family_roles(ds, f, fams):
+    """A family's operations by role (ids); for maps along morphisms, also the acting morphisms'
+    composition and identity, as `act.comp` and `act.id`: by name, then by shape for a named family.
+    Along an order the acting morphisms are proofs of `≤`, found by lemma names instead."""
+    roles = {r: {ds.id[d] for d in decls if d in ds.id} for r, decls in f["roles"].items()}
+    for act in f["acting"]:
+        if act in ORDER_RELS:
+            continue
+        cn, iname = INFIX_HOMS.get(act, (act + ".comp", act + ".id"))
+        comp = {ds.id[c] for c in (cn, act + ".trans") if c in ds.id}
+        idd = {ds.id[c] for c in (iname, act + ".refl") if c in ds.id}
+        if act in ds.id and act in fams:
+            comp |= {ds.id[d] for d in fams[act]["roles"].get("comp", []) if d in ds.id}
+            idd |= {ds.id[d] for d in fams[act]["roles"].get("id", []) if d in ds.id}
+        roles.setdefault("act.comp", set()).update(comp)
+        roles.setdefault("act.id", set()).update(idd)
+    return roles
+
+
 def probe_interactions(ds, shapes):
     fams = {f["family"]: f for f in shapes}
     rows = []
     for f in shapes:
-        roles = {r: {ds.id[d] for d in decls if d in ds.id} for r, decls in f["roles"].items()}
+        roles = family_roles(ds, f, fams)
         pairs = list(REQUIRED_PAIRS)
         if f["acting"]:
-            for act in f["acting"]:
-                # the acting morphisms' composition and identity: by name, then by shape for a named family
-                cn, iname = INFIX_HOMS.get(act, (act + ".comp", act + ".id"))
-                comp = {ds.id[c] for c in (cn, act + ".trans") if c in ds.id}
-                idd = {ds.id[c] for c in (iname, act + ".refl") if c in ds.id}
-                if act in ORDER_RELS:  # by names below
-                    continue
-                if act in ds.id and act in fams:
-                    comp |= {ds.id[d] for d in fams[act]["roles"].get("comp", []) if d in ds.id}
-                    idd |= {ds.id[d] for d in fams[act]["roles"].get("id", []) if d in ds.id}
-                roles.setdefault("act.comp", set()).update(comp)
-                roles.setdefault("act.id", set()).update(idd)
             pairs += MAP_PAIRS
         users = {r: theorem_users(ds, ids) for r, ids in roles.items() if ids}
         cells = []
@@ -743,6 +766,221 @@ def probe_inline(ds, shapes, args):
                                 for L, v in lemmas[:10]]})
     rows.sort(key=lambda r: (-r["sites"], r["op"]))
     return rows
+
+
+# --- consumers: the proofs a missing law would serve -------------------------------------------------
+
+# a family's extensionality: a proof applying it to a morphism two operations build compares their data
+EXT_NAME = re.compile(r"^(ext|ext'|ext_iff|hext|ext_\w+|\w+_ext|\w*_injective|\w*_inj|\w*_inj_iff)$")
+PRIVATE = re.compile(r"^_private\.(?:[^.]+\.)*?0\.")
+
+
+def consumer_sites(ds, roles, pair, ext, generic, home=()):
+    """The declarations whose term (proofs included) uses operations of both roles of `pair`, a gap of
+    `interactions`: no theorem's statement relates the two, so each of these handles their interaction
+    without a law. Strong sites show that they re-derive the law in place:
+      ext     they use the family's extensionality (`ext`, `ext_iff`, `…_injective`): the equation
+              between two morphisms the operations build is checked on their data (not for a gap
+              with the acting morphisms' identity or composition, which turn up in any term);
+      below   they use the law one level down: a lemma relating one operation, or a definition only it
+              is built from (its `base`, as in `inline`), to what only the other is built from
+              (`dgComp_dgId` for the unit law of `dgCompZero f g := dgComp f g _`), and shaped like a
+              law: the project's definitions it mentions are in the namespaces `home` of the family
+              and its operations. `dgComp_coneRotateHom_coneRotateInv`, which says that two given
+              morphisms are inverse, mentions them, from another namespace: proofs that a
+              composite is an identity mention composition and identity without a unit law.
+    Weak sites only mention both operations, possibly with an unfolding lemma (`unfold`) or a lemma
+    about each operation (`lemmas`): a functor's `map_id` and `map_comp` fields, or a lemma computing
+    a component of a composite, look like that. A site with the evidence of a strong one is
+    inherited when its evidence is also in the body of a definition it uses (`via`): either it
+    re-derives the law itself and uses that definition, or the definition's proof is copied into its
+    term by unfolding (`dsimp`); the sources tell. A site with no source (`generated`, by `@[simps]`
+    or `@[reassoc]`, marked by `annotate_consumers`) is weak.
+    Returns {site: {label: [lemmas or definitions]}}."""
+    A, B = roles[pair[0]], roles[pair[1]]
+    ops = A | B
+    ids = lambda i, which: {int(j) for j in ds.out(which, i)}
+    users = lambda S: {int(t) for x in S for t in ds.into("term", x)}
+    unfold = {ds.id[ds.name[x] + s] for x in ops for s in UNFOLDING if ds.name[x] + s in ds.id}
+    # the acting morphisms' identity and composition (`id`, `LinearMap.comp`) turn up in any term, and
+    # any equation about the family may be proved by extensionality: no evidence there
+    acting = any(r.startswith("act.") for r in pair)
+
+    def base(S):
+        out = set()
+        for x in S:
+            out |= {j for j in ids(x, "term") - ids(x, "statement") if j not in ops and ds.kind[j] == "definition"
+                    and not generic[j] and ds.package[j] not in ("lean4", "batteries")
+                    and not AUX.search(ds.name[j])}
+        return out
+
+    bA, bB = base(A), base(B)
+    # what only one side is built from: a definition both are built from relates neither to the other
+    sideA, sideB = A | (bA - bB), B | (bB - bA)
+    stmt = {}
+
+    def about(L):
+        if L not in stmt:
+            stmt[L] = ids(L, "statement") if ds.kind[L] == "theorem" and L not in unfold else set()
+        return stmt[L]
+
+    own = sideA | sideB | bA | bB
+    home = set(home) | {ns_of(ds.name[x]) for x in ops}
+
+    def below(L):
+        st = about(L)
+        return (bool(st & sideA) and bool(st & sideB) and not (st & A and st & B) and bool(st & (bA ^ bB))
+                and not any(ds.kind[j] == "definition" and ds.scope[j] == "project" and j not in own
+                            and ns_of(ds.name[j]) not in home for j in st))
+
+    terms = {}
+
+    def term(i):
+        if i not in terms:
+            terms[i] = ids(i, "term")
+        return terms[i]
+
+    out = {}
+    for t in (users(A) & users(B)) - ops - unfold:
+        if AUX.search(PRIVATE.sub("", ds.name[t])):
+            continue
+        used = term(t) - {t}
+        ev = {}
+        if used & ext and not acting:
+            ev["ext"] = sorted(used & ext)
+        bl = sorted(L for L in used if below(L))
+        if bl:
+            ev["below"] = bl
+        if used & unfold:
+            ev["unfold"] = sorted(used & unfold)
+        if any(about(L) & A for L in used) and any(about(L) & B for L in used):
+            ev["lemmas"] = []
+        if derives(ev):
+            proof = set(ev.get("ext", [])) | set(bl)
+            # a definition's body, not an instance's: every proof about the morphisms uses the instance
+            via = sorted(D for D in used if ds.kind[D] == "definition" and D not in ops and proof <= term(D))
+            if via:
+                ev["via"] = via[:3]
+        out[t] = ev
+    return out
+
+
+def derives(ev):
+    return ("ext" in ev or "below" in ev) and "generated" not in ev
+
+
+def strong(ev):
+    return derives(ev) and "via" not in ev
+
+
+def inherited(ev):
+    return derives(ev) and "via" in ev
+
+
+def family_consumers(ds, f, fams, gaps, ext_by_ns, generic):
+    """`consumer_sites` for each gap of one family: {pair: {site: evidence}}."""
+    roles = family_roles(ds, f, fams)
+    ext = ext_by_ns.get(f["family"], set())
+    return {tuple(p): consumer_sites(ds, roles, p, ext, generic, {f["family"]}) for p in gaps
+            if roles.get(p[0]) and roles.get(p[1])}
+
+
+def annotate_consumers(ds, found):
+    """Mark the strong sites with no source as generated, and read the roadmap of every site and
+    operation: {name: roadmap}. `found` is a list of (family, `family_consumers`)."""
+    names = {ds.name[t] for _, g in found for s in g.values() for t in s}
+    if "source" in ds.facet_files:
+        sourced = set(ds.facet("source", keep=names.__contains__))
+        for _, g in found:
+            for sites in g.values():
+                for t, ev in sites.items():
+                    if derives(ev) and ds.name[t] not in sourced:
+                        ev["generated"] = []
+    names |= {d for f, _ in found for v in f["roles"].values() for d in v}
+    return {n: r["roadmap"] for n, r in (ds.facet("roadmap", keep=names.__contains__) or {}).items()}
+
+
+def evidence_text(ds, ev):
+    """`below: dgComp_dgId; unfold: dgCompZero_def`."""
+    return "; ".join(f"{k}: {', '.join(last(PRIVATE.sub('', ds.name[i])) for i in v)}" if v else k
+                     for k, v in ev.items()) or "mention"
+
+
+def ext_lemmas(ds):
+    """Extensionality lemmas by namespace."""
+    out = collections.defaultdict(set)
+    for nm, i in ds.id.items():
+        if ds.kind[i] == "theorem" and EXT_NAME.match(last(nm)):
+            out[ns_of(nm)].add(i)
+    return out
+
+
+def probe_consumers(ds, shapes, inter, args):
+    """For each family of the project with interaction gaps: the declarations that would use the
+    missing laws (`consumer_sites`), strong when they re-derive one in place, and the roadmaps they
+    belong to (the dataset's `roadmap` facet, when it has one): what makes adding a law a refactor of
+    existing proofs, or a step towards a roadmap's target, rather than API without users."""
+    fams = {f["family"]: f for f in shapes}
+    generic = ds.in_degree("term") > args.generic_degree
+    ext_by_ns = ext_lemmas(ds)
+    found = []
+    for r in inter:
+        f = fams.get(r["family"])
+        if not r["gaps"] or f is None or r["family"] not in ds.id:  # infix heads gather unrelated families
+            continue
+        if args.scope == "project" and ds.scope[ds.id[r["family"]]] != "project":
+            continue
+        per_gap = family_consumers(ds, f, fams, r["gaps"], ext_by_ns, generic)
+        if any(per_gap.values()):
+            found.append((f, per_gap))
+    area = annotate_consumers(ds, found)
+    rows = []
+    for f, per_gap in found:
+        cells = []
+        for pair, sites in per_gap.items():
+            order = lambda cls: sorted((t for t, ev in sites.items() if cls(ev)), key=lambda t: (ds.module[t], ds.name[t]))
+            st, inh = order(strong), order(inherited)
+            weak = order(lambda ev: not derives(ev))
+            cells.append({"pair": list(pair), "strong": len(st), "inherited": len(inh), "weak": len(weak),
+                          "modules": len({ds.module[t] for t in st}),
+                          "roadmaps": collections.Counter(area[ds.name[t]] for t in st
+                                                          if ds.name[t] in area).most_common(),
+                          "sites": [[ds.name[t], evidence_text(ds, sites[t])] for t in st[:30]],
+                          "inherited_sites": [[ds.name[t], evidence_text(ds, sites[t])] for t in inh[:10]],
+                          "weak_sites": [[ds.name[t], evidence_text(ds, sites[t])] for t in weak[:5]]})
+        every = lambda cls: {t for s in per_gap.values() for t, ev in s.items() if cls(ev)}
+        ops_area = collections.Counter(area[d] for v in f["roles"].values() for d in v if d in area)
+        rows.append({"family": f["family"], "strong": len(every(strong)),
+                     "inherited": len(every(inherited) - every(strong)),
+                     "weak": len(every(lambda ev: not derives(ev)) - every(derives)),
+                     "roadmap": ops_area.most_common(1)[0][0] if ops_area else None,
+                     "gaps": sorted(cells, key=lambda c: -c["strong"])})
+    rows.sort(key=lambda r: (-r["strong"], -r["inherited"], -r["weak"], r["family"]))
+    return rows
+
+
+def print_consumers(ds, family, report_path, args):
+    """Every consumer site of one family's gaps, with its evidence, module and roadmap: the
+    checklist of a refactor that adds the laws. The family's roles and gaps come from a report."""
+    res = json.loads(Path(report_path).read_text())
+    fams = {f["family"]: f for f in res.get("shapes", [])}
+    gaps = {r["family"]: r["gaps"] for r in res.get("interactions", [])}
+    if family not in fams:
+        sys.exit(f"{family}: no family of that name in {report_path}")
+    generic = ds.in_degree("term") > args.generic_degree
+    per_gap = family_consumers(ds, fams[family], fams, gaps.get(family, []), ext_lemmas(ds), generic)
+    area = annotate_consumers(ds, [(fams[family], per_gap)])
+    if not per_gap:
+        print(f"{family}: no interaction gap")
+    for pair, sites in per_gap.items():
+        print(f"\n{family}: {' and '.join(pair)} ({sum(map(strong, sites.values()))} strong, "
+              f"{sum(map(inherited, sites.values()))} inherited, {sum(not derives(ev) for ev in sites.values())} weak)")
+        cls = lambda ev: "strong" if strong(ev) else "inherited" if inherited(ev) else "weak"
+        for t, ev in sorted(sites.items(), key=lambda kv: (not strong(kv[1]), not inherited(kv[1]), ds.module[kv[0]],
+                                                           ds.name[kv[0]])):
+            print(f"  {cls(ev):9} {PRIVATE.sub('', ds.name[t])} ({ds.kind[t]}, "
+                  f"{ds.module[t]}{', ' + area[ds.name[t]] if ds.name[t] in area else ''})\n"
+                  f"            {evidence_text(ds, ev)}")
 
 
 def check_cases(cases_path, report_path):
@@ -1219,10 +1457,10 @@ def markdown(res, top):
         L.extend("| " + " | ".join(str(c).replace("|", "\\|") for c in row) + " |" for row in rows[:top])
         L.append("")
 
-    table("Ranking", ["family", "kind", "score", "gaps", "no instance", "users"],
+    table("Ranking", ["family", "kind", "score", "gaps", "no instance", "users", "consumers"],
           [[r["family"], r["kind"], r["score"], ", ".join("–".join(g) if isinstance(g, list) else g
                                                          for g in r["gaps"]) or "", r["instance_absent"],
-            r["users"]] for r in res["ranking"]])
+            r["users"], r.get("consumers", "")] for r in res["ranking"]])
     table("Families by shape", ["family", "roles", "acting"],
           [[f["family"], ", ".join(f"{r}: {len(v)}" for r, v in f["roles"].items()), ", ".join(f["acting"])]
            for f in res.get("shapes", [])])
@@ -1234,6 +1472,13 @@ def markdown(res, top):
     table("Inline uses", ["definition", "family", "sites", "modules", "lemmas reached by unfolding it (def/defeq sites)"],
           [[r["op"], r["family"] or "", r["sites"], r["modules"],
             ", ".join(f"{l['lemma']} ({l['def']}/{l['defeq']})" for l in r["lemmas"][:4])] for r in res.get("inline", [])])
+    table("Consumers", ["family", "roadmap", "strong", "inherited", "weak", "by gap (strong/inherited/weak)",
+                        "strong sites (evidence)"],
+          [[r["family"], r["roadmap"] or "", r["strong"], r["inherited"], r["weak"],
+            ", ".join(f"{'–'.join(c['pair'])} {c['strong']}/{c['inherited']}/{c['weak']}" for c in r["gaps"]
+                      if c["strong"] or c["inherited"] or c["weak"]),
+            "; ".join(f"{last(PRIVATE.sub('', n))} ({ev})" for c in r["gaps"] for n, ev in c["sites"][:2])]
+           for r in res.get("consumers", [])])
     for pattern, rows_ in sorted(res.get("patterns", {}).items()):
         table(f"Pattern: {pattern}", ["definition", "laws stated", "not stated"],
               [[r["decl"], "; ".join(f"{k}: {', '.join(v)}" for k, v in r["laws"].items()), ", ".join(r["gaps"])]
@@ -1289,11 +1534,16 @@ def run(args):
         res["patterns"] = probe_patterns(ds, stmt, shapes, args)
         res["gluing"] = probe_gluing(ds, shapes, args, res["patterns"].get("action", []))
     res["inline"] = probe_inline(ds, shapes, args)
+    if shapes:
+        res["consumers"] = probe_consumers(ds, shapes, res["interactions"], args)
     res["instances"] = probe_instances(ds, fam_ops, stmt)
     res["parallel"], res["duplicates"] = probe_parallel(ds, suffixes, args)
     res["docstrings"] = probe_docstrings(ds, args)
     res["ranking"] = rank(ds, shapes, res.get("interactions", []), res.get("leak", []), res["instances"],
                           names, res["parallel"], args.scope)
+    used = {r["family"]: r["strong"] for r in res.get("consumers", [])}
+    for r in res["ranking"]:
+        r["consumers"] = used.get(r["family"], 0)
     return res
 
 
@@ -1343,6 +1593,36 @@ def self_test():
     r = statement_from_signature(sig)
     assert [b["name"] for b in r["binders"] if b["explicit"]] == ["ψ", "φ"], r
     assert r["conclusionHead"] == "TauCeti.Isogeny" and classify(r) == [("comp", {})], r
+    # consumers: a family `F` with `trans` built from `G.comp` and `symm` from `G.inv`
+    class Fake:
+        def __init__(self, decls, stmt, term):
+            self.name, self.kind = [n for n, _ in decls], [k for _, k in decls]
+            self.id = {n: i for i, n in enumerate(self.name)}
+            n = self.n = len(decls)
+            self.scope, self.package, self.module = ["project"] * n, ["P"] * n, ["M"] * n
+            self.e = {w: [{self.id[x] for x in m.get(nm, [])} for nm in self.name]
+                      for w, m in (("statement", stmt), ("term", term))}
+
+        def out(self, which, i):
+            return sorted(self.e[which][i])
+
+        def into(self, which, i):
+            return [j for j, v in enumerate(self.e[which]) if i in v]
+
+    ops = ["F.trans", "F.symm"]
+    fake = Fake([(n, "definition") for n in ["F.trans", "F.symm", "G.comp", "G.inv", "H.special", "D"]]
+                + [(n, "theorem") for n in ["F.ext", "G.comp_inv", "G.comp_inv_special", "F.trans_x", "F.symm_x",
+                                            "t1", "t2", "t3", "t4", "t5"]],
+                {"G.comp_inv": ["G.comp", "G.inv"], "G.comp_inv_special": ["G.comp", "G.inv", "H.special"],
+                 "F.trans_x": ["F.trans", "G.comp"], "F.symm_x": ["F.symm", "G.inv"]},
+                {"F.trans": ["G.comp"], "F.symm": ["G.inv"], "t1": ops + ["F.ext"], "t2": ops + ["G.comp_inv"],
+                 "t3": ops + ["F.trans_x", "F.symm_x"], "D": ops + ["G.comp_inv"], "t4": ops + ["G.comp_inv", "D"],
+                 "t5": ops + ["G.comp_inv_special"]})
+    got = consumer_sites(fake, {"comp": {0}, "inverse": {1}}, ("inverse", "comp"), {fake.id["F.ext"]},
+                         np.zeros(fake.n, bool), {"F"})
+    cls = {fake.name[t]: "strong" if strong(ev) else "inherited" if inherited(ev) else "weak" for t, ev in got.items()}
+    assert cls == {"t1": "strong", "t2": "strong", "D": "strong", "t4": "inherited", "t3": "weak", "t5": "weak"}, cls
+    assert "lemmas" in got[fake.id["t3"]] and got[fake.id["t4"]]["via"] == [fake.id["D"]], got
     print("self-test passed")
 
 
@@ -1354,6 +1634,8 @@ def main():
         return check_cases(*args.check)
     if args.sites and args.dataset:
         return print_sites(Dataset(args.dataset), args.sites, args)
+    if args.consumers and args.dataset:
+        return print_consumers(Dataset(args.dataset), *args.consumers, args)
     if not args.dataset or not args.out:
         sys.exit("--dataset and --out are required")
     res = run(args)
